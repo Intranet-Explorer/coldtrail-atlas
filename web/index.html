@@ -96,6 +96,9 @@
   #panel .licon svg { width: 100%; height: 100%; display: block;
     filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.7)); }
   svg.bi { width: 13px; height: 13px; vertical-align: -2.5px; margin-right: 4px; }
+  /* inline icons size to surrounding text (fixed-size containers override
+     this via .case-icon svg / .licon svg / .lead-icon svg rules) */
+  svg.ic { width: 1em; height: 1em; vertical-align: -0.15em; }
   #panel .lname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #panel .count { color: #c9d2e3; font-variant-numeric: tabular-nums; font-size: 11.5px;
     font-weight: 500; }
@@ -502,7 +505,7 @@ const LAYERS = {
 const ICON_SPRITE = "/static/icons/atlas-sprite.svg";
 function iconUse(name, color) {
   const ref = ICON_SPRITE + "#ct-" + name;
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+  return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
     ' stroke-linecap="round" stroke-linejoin="round"' +
     (color ? ' style="color:' + color + '"' : '') + '>' +
     '<use href="' + ref + '" xlink:href="' + ref + '"/></svg>';
@@ -783,6 +786,12 @@ function popupHTML(p, key) {
     html += '<div class="centroid-note" style="border-left:3px solid #7c3aed">&#128279; <b>One of ' + p.series_n +
       ' related filings</b> — same location &amp; find description (separate catalogued items from the same case(s), not separate people). ' +
       '<a href="#" onclick="openCasePanel(\'' + esc(p.source_case_id) + '\');return false;">See the series &rarr;</a></div>';
+  if (p.dupes && p.dupes.length)
+    html += '<div class="centroid-note" style="border-left:3px solid #0c8a7d">&#128101; <b>Same person also filed as:</b> ' +
+      p.dupes.map(function (d) {
+        return '<a href="#" onclick="openCasePanel(\'' + esc(d) + '\');return false;">' + esc(d) + '</a>';
+      }).join(", ") +
+      ' — one individual, multiple catalog entries (duplicate pin hidden).</div>';
   const links = namusLinks(p, key);
   if (links) html += '<div class="pop pop-links">' + links + '</div>';
   return html;
@@ -1534,6 +1543,10 @@ async function fetchVisible(opts) {
         });
         if (myReq !== reqSeq) return;
         if (!r.features) throw new Error("bad response");
+        // Same-person duplicate filings (e.g. NamUs UP + Doe Network file for
+        // one individual) render as ONE pin; the primary's popup links to the
+        // hidden twins.
+        r.features = r.features.filter(f => !f.properties.dup_of);
         viewportData[key] = r.features;
         if (r.truncated) truncated.push(LAYERS[key].label);
         const grp = document.getElementById("grpSeries").checked;

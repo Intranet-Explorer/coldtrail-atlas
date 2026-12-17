@@ -257,6 +257,56 @@ class Handler(BaseHTTPRequestHandler):
                              "coordinates": [r["lon"], r["lat"]]},
                 "properties": props,
             })
+        # Collapse same-person duplicates inside the viewport (e.g. one
+        # individual catalogued as both a NamUs UP case and a Doe Network
+        # file): secondaries get dup_of=<primary>, primaries carry dupes=[...].
+        ids = [f["properties"].get("source_case_id") for f in features]
+        ids = [i for i in ids if i]
+        byid = {f["properties"].get("source_case_id"): f for f in features}
+        if len(ids) > 1:
+            pairs = []
+            try:
+                with self._conn() as conn:
+                    ph = ",".join("?" * len(ids))
+                    pairs = conn.execute(
+                        "SELECT a_source_case_id a, b_source_case_id b"
+                        " FROM person_links WHERE score >= 70"
+                        f" AND (a_source_case_id IN ({ph})"
+                        f" OR b_source_case_id IN ({ph}))",
+                        ids + ids).fetchall()
+            except sqlite3.Error:
+                pass
+            if pairs:
+                parent = {i: i for i in ids}
+
+                def find(x):
+                    while parent[x] != x:
+                        parent[x] = parent[parent[x]]
+                        x = parent[x]
+                    return x
+
+                for p in pairs:
+                    a, b = p["a"], p["b"]
+                    if a in parent and b in parent:
+                        ra, rb = find(a), find(b)
+                        if ra != rb:
+                            parent[rb] = ra
+                groups = {}
+                for i in ids:
+                    groups.setdefault(find(i), []).append(i)
+                for members in groups.values():
+                    if len(members) < 2:
+                        continue
+
+                    def prio(i):
+                        pr = byid[i]["properties"]
+                        return (0 if pr.get("has_photo") else 1,
+                                0 if i.startswith(("UP", "MP", "UCP")) else 1, i)
+
+                    members.sort(key=prio)
+                    byid[members[0]]["properties"]["dupes"] = members[1:]
+                    for m in members[1:]:
+                        byid[m]["properties"]["dup_of"] = members[0]
         self._json({"type": "FeatureCollection",
                     "layer": layer, "count": len(features),
                     "truncated": len(features) >= limit,
