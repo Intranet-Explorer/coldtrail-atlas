@@ -47,7 +47,7 @@
 
   /* ---------- top bar ---------- */
   #topbar { position: absolute; top: 12px; left: 12px; z-index: 1100;
-    display: flex; gap: 8px; align-items: stretch; max-width: min(860px, calc(100vw - 320px)); }
+    display: flex; gap: 8px; align-items: stretch; width: min(860px, calc(100vw - 340px)); }
   #brand { background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
     border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
     padding: 8px 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
@@ -358,7 +358,7 @@
 
   @media (max-width: 1100px) {
     #brand .tag { display: none; }
-    #topbar { max-width: calc(100vw - 320px); }
+    #topbar { width: calc(100vw - 320px); }
   }
   @media (max-width: 900px) {
     #casepanel { width: 340px; }
@@ -370,7 +370,7 @@
     #brand { padding: 8px 10px; }
   }
   @media (max-width: 720px) {
-    #topbar { max-width: calc(100vw - 24px); right: 12px; }
+    #topbar { width: calc(100vw - 24px); }
     #panel { top: 62px; width: 232px; }
     #casepanel { top: 64px; width: calc(100vw - 24px); }
     .modal .m-card { padding: 16px; }
