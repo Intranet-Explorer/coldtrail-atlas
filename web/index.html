@@ -92,6 +92,10 @@
   #panel label.lrow:hover { background: var(--bg-soft); }
   #panel .swatch { width: 11px; height: 11px; border-radius: 50%; flex: none;
     box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  #panel .licon { width: 17px; height: 17px; flex: none; display: inline-block; }
+  #panel .licon svg { width: 100%; height: 100%; display: block;
+    filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.7)); }
+  svg.bi { width: 13px; height: 13px; vertical-align: -2.5px; margin-right: 4px; }
   #panel .lname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #panel .count { color: #c9d2e3; font-variant-numeric: tabular-nums; font-size: 11.5px;
     font-weight: 500; }
@@ -456,9 +460,9 @@
 <div id="panel">
   <div class="p-head">
     <b>Layers</b>
-    <button class="btn" id="exportbtn" title="Export current viewport as GeoJSON">&#11015;&#65039; Export</button>
-    <button class="btn" onclick="openModal('aboutmodal')">&#9432; About</button>
-    <button class="btn" onclick="openStats()">&#128202; Stats</button>
+    <button class="btn" id="exportbtn" title="Export current viewport as GeoJSON"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons/atlas-sprite.svg#ct-download" xlink:href="/static/icons/atlas-sprite.svg#ct-download"/></svg>Export</button>
+    <button class="btn" onclick="openModal('aboutmodal')"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons/atlas-sprite.svg#ct-info-circle" xlink:href="/static/icons/atlas-sprite.svg#ct-info-circle"/></svg>About</button>
+    <button class="btn" onclick="openStats()"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons/atlas-sprite.svg#ct-chart-bar" xlink:href="/static/icons/atlas-sprite.svg#ct-chart-bar"/></svg>Stats</button>
   </div>
   <div id="layers"></div>
   <div id="matchline"></div>
@@ -466,7 +470,7 @@
   <div id="loading">Loading…</div>
   <div id="warn"></div>
   <div id="healthwrap">
-    <button class="btn" id="healthbtn" title="Where this data comes from and how fresh it is">&#129658; Data health<span class="hdot" id="healthdot" style="display:none"></span></button>
+    <button class="btn" id="healthbtn" title="Where this data comes from and how fresh it is"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="/static/icons/atlas-sprite.svg#ct-stethoscope" xlink:href="/static/icons/atlas-sprite.svg#ct-stethoscope"/></svg>Data health<span class="hdot" id="healthdot" style="display:none"></span></button>
     <div id="healthbody" style="display:none"></div>
   </div>
   <div class="p-foot">
@@ -486,14 +490,23 @@ window.addEventListener("error", function (e) {
 <script src="/static/leaflet.markercluster.js"></script>
 <script>
 const LAYERS = {
-  missing:           { label: "Missing persons",      color: "#e8930c", mode: "points", group: "Missing & unidentified people" },
-  charley:           { label: "Charley Project (named)", color: "#0c8a7d", mode: "points", group: "Missing & unidentified people" },
-  unidentified:      { label: "Unidentified persons", color: "#7c5ce0", mode: "points", group: "Missing & unidentified people" },
-  unclaimed:         { label: "Unclaimed persons",    color: "#64748b", mode: "points", group: "Missing & unidentified people" },
-  homicide_named:    { label: "Named homicide victims (WaPo)", color: "#be185d", mode: "points", group: "Named homicide victims (WaPo, 50 cities)" },
+  missing:           { label: "Missing persons",      color: "#e8930c", mode: "points", icon: "user-search", group: "Missing & unidentified people" },
+  charley:           { label: "Charley Project (named)", color: "#0c8a7d", mode: "points", icon: "photo", group: "Missing & unidentified people" },
+  unidentified:      { label: "Unidentified persons", color: "#7c5ce0", mode: "points", icon: "question-mark", group: "Missing & unidentified people" },
+  unclaimed:         { label: "Unclaimed persons",    color: "#64748b", mode: "points", icon: "tag", group: "Missing & unidentified people" },
+  homicide_named:    { label: "Named homicide victims (WaPo)", color: "#be185d", mode: "points", icon: "cross", group: "Named homicide victims (WaPo, 50 cities)" },
   homicide_unsolved: { label: "Unsolved homicides",   color: "#d92d2d", mode: "county", group: "Homicides (FBI/MAP)" },
   homicide_all:      { label: "All homicides",        color: "#8c1d1d", mode: "county", group: "Homicides (FBI/MAP)" },
 };
+// Vendored Tabler Icons sprite (MIT — see /static/icons/LICENSE).
+const ICON_SPRITE = "/static/icons/atlas-sprite.svg";
+function iconUse(name, color) {
+  const ref = ICON_SPRITE + "#ct-" + name;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+    ' stroke-linecap="round" stroke-linejoin="round"' +
+    (color ? ' style="color:' + color + '"' : '') + '>' +
+    '<use href="' + ref + '" xlink:href="' + ref + '"/></svg>';
+}
 const LAYER_FOR_TYPE = { missing: "missing", charley: "charley",
   unidentified: "unidentified", unclaimed: "unclaimed", homicide_named: "homicide_named" };
 const HOMICIDE_KEYS = ["homicide_unsolved", "homicide_all", "homicide_named"];
@@ -562,7 +575,9 @@ function ensureLayer(key, announce) {
 }
 
 const map = L.map("map", { zoomControl: false }).setView(startView, startZoom);
-L.control.zoom({ position: "topleft" }).addTo(map);
+// Zoom lives bottom-right: the top-left corner is occupied by the brand/search
+// banner and the top-right by the layers panel, so top corners were unclickable.
+L.control.zoom({ position: "bottomright" }).addTo(map);
 // Dark basemap: Esri Dark Gray Canvas (keyless, free with attribution).
 // CARTO's dark_all tiles now require an API key, so they are not used.
 const dark = L.layerGroup([
@@ -618,7 +633,9 @@ for (const [key, cfg] of Object.entries(LAYERS)) {
   label.className = "lrow";
   label.innerHTML =
     '<input type="checkbox" ' + (active.has(key) ? "checked" : "") + '>' +
-    '<span class="swatch" style="background:' + cfg.color + '"></span>' +
+    (cfg.icon
+      ? '<span class="licon">' + iconUse(cfg.icon, cfg.color) + '</span>'
+      : '<span class="swatch" style="background:' + cfg.color + '"></span>') +
     '<span class="lname">' + cfg.label + '</span><span class="count" id="count-' + key + '" title="National total — all records in the database, not just what is on screen"></span>';
   label.querySelector("input").addEventListener("change", e => {
     if (e.target.checked) { active.add(key); groups[key].addTo(map); }
@@ -637,7 +654,7 @@ grpRow.style.borderTop = "1px solid var(--line)";
 grpRow.style.marginTop = "5px";
 grpRow.title = "Collapse related filings (same location & description) into one badge";
 grpRow.innerHTML = '<input type="checkbox" id="grpSeries">' +
-  '<span class="swatch" style="background:#7c3aed"></span>' +
+  '<span class="licon">' + iconUse("link", "#7c3aed") + '</span>' +
   '<span class="lname">Group related filings</span>';
 layersDiv.appendChild(grpRow);
 const grpBox = document.getElementById("grpSeries");
@@ -791,7 +808,7 @@ function namusLinks(p, key) {
   const det = sid
     ? '<a href="#" onclick="openCasePanel(\'' + esc(sid) + '\');return false;">Full details &rarr;</a>'
       + ' &nbsp;·&nbsp; <a href="#" title="Search for related cases nearby and around this date"'
-      + ' onclick="openCasePanel(\'' + esc(sid) + '\');return false;">&#129517; Leads</a>'
+      + ' onclick="openCasePanel(\'' + esc(sid) + '\');return false;">' + iconUse("compass") + ' Leads</a>'
     : "";
   const np = namusParts(sid);
   if (np) {
@@ -886,8 +903,8 @@ async function runLeads(sid) {
     }
     for (const c of d.candidates) {
       L.marker([c.lat, c.lon], {
-        icon: L.divIcon({ className: "lead-icon", iconSize: [16, 16], iconAnchor: [8, 8],
-          html: '<svg viewBox="0 0 24 24"><rect x="8.2" y="8.2" width="7.6" height="7.6" transform="rotate(45 12 12)" fill="#f2b544" stroke="#0b0e14" stroke-width="1.8"/></svg>' }) })
+        icon: L.divIcon({ className: "lead-icon", iconSize: [18, 18], iconAnchor: [9, 9],
+          html: iconUse("diamond", "#f2b544") }) })
         .bindPopup('<div class="pop-type" style="color:#f2b544">LEAD CANDIDATE</div>' +
           '<div class="pop-name">' + esc([c.first_name, c.last_name].filter(Boolean).join(" ") || "(unnamed)") + '</div>' +
           '<div class="pop-grid"><span class="k">Case</span><span>' + esc(c.source_case_id) + '</span>' +
@@ -1184,7 +1201,7 @@ function casePanelHTML(r) {
     body += namusGallery(raw, c.source_case_id);
   }
   if (c.source_case_id && !isHomicide) {
-    body += '<h3>&#129517; Lead finder <span class="muted">— connect the dots</span></h3>' +
+    body += '<h3>' + iconUse("compass") + ' Lead finder <span class="muted">— connect the dots</span></h3>' +
       '<div class="leadsbox">' +
       '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
       '<select id="lead-r" class="leadsel" title="Search radius (miles)">' +
@@ -1395,31 +1412,16 @@ function seriesMarker(f, count, key) {
     '<div class="pop pop-links"><a href="#" onclick="openCasePanel(\'' + esc(p.source_case_id) + '\');return false;">Open case panel (full member list) &rarr;</a></div>');
   return m;
 }
-// Per-layer glyphs instead of anonymous dots — each case type gets its own
-// silhouette so the map reads at a glance. Dark outline keeps them legible
-// over both dark and light basemaps.
+// Per-layer glyphs from the vendored Tabler sprite — the same icons appear
+// in the map AND the legend (see layer panel builder below).
 function layerIconSVG(key) {
-  const c = (LAYERS[key] && LAYERS[key].color) || "#94a3b8";
-  const s = 'stroke="#0b0e14" stroke-width="1.4"';
-  const paths = {
-    missing: '<circle cx="12" cy="6.6" r="3.8" fill="' + c + '" ' + s + '/>' +
-             '<path d="M4.2 21c.6-4.6 3.9-7.4 7.8-7.4s7.2 2.8 7.8 7.4z" fill="' + c + '" ' + s + '/>',
-    charley: '<rect x="4.5" y="3" width="15" height="18" rx="2.2" fill="rgba(11,14,20,.6)" stroke="' + c + '" stroke-width="2"/>' +
-             '<circle cx="12" cy="9.4" r="2.9" fill="' + c + '"/>' +
-             '<path d="M7.2 18.8c.9-2.8 2.6-4.2 4.8-4.2s3.9 1.4 4.8 4.2z" fill="' + c + '"/>',
-    unidentified: '<circle cx="12" cy="12" r="9" fill="rgba(11,14,20,.6)" stroke="' + c + '" stroke-width="2.4"/>' +
-             '<text x="12" y="17.2" text-anchor="middle" font-size="14" font-weight="700" fill="' + c + '" font-family="Oswald, sans-serif">?</text>',
-    unclaimed: '<path d="M21 12.6l-8.4 8.4a2 2 0 0 1-2.8 0L3 14.2V5a2 2 0 0 1 2-2h9.2l6.8 6.8a2 2 0 0 1 0 2.8z" fill="' + c + '" ' + s + '/>' +
-             '<circle cx="8" cy="8" r="1.7" fill="#0b0e14"/>',
-    homicide_named: '<path d="M10.2 3h3.6v6.6H21v3.6h-7.2V21h-3.6v-7.8H3V9.6h7.2z" fill="' + c + '" ' + s + '/>',
-  };
-  return '<svg viewBox="0 0 24 24" style="color:' + c + '" aria-hidden="true">' +
-         (paths[key] || '<circle cx="12" cy="12" r="6" fill="' + c + '" ' + s + '/>') + '</svg>';
+  const cfg = LAYERS[key] || {};
+  return iconUse(cfg.icon || "question-mark", cfg.color);
 }
 function markerFor(feature, key) {
   const m = L.marker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {
     icon: L.divIcon({ className: "case-icon", html: layerIconSVG(key),
-                      iconSize: [20, 20], iconAnchor: [10, 10] }),
+                      iconSize: [22, 22], iconAnchor: [11, 11] }),
   });
   m.bindPopup(popupHTML(feature.properties, key));
   return m;

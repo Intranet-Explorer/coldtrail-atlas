@@ -122,7 +122,9 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj), "application/json")
 
     STATIC_TYPES = {".js": "text/javascript", ".css": "text/css",
-                    ".png": "image/png", ".html": "text/html"}
+                    ".png": "image/png", ".html": "text/html",
+                    ".svg": "image/svg+xml", ".json": "application/json",
+                    ".woff2": "font/woff2", ".ico": "image/x-icon"}
 
     def _static(self, rel):
         """Serve a file from web/static/ (path-traversal safe)."""
