@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Coldtrail Atlas — Missing Persons &amp; Unsolved Cases</title>
+<link rel="stylesheet" href="/static/leaflet.css">
+<link rel="stylesheet" href="/static/MarkerCluster.css">
+<link rel="stylesheet" href="/static/MarkerCluster.Default.css">
+<style>
+  :root {
+    --ink: #e8edf6; --ink-soft: #a6b0c3; --ink-faint: #69738a;
+    --line: rgba(148, 163, 199, .16); --bg-card: rgba(13, 17, 27, .92);
+    --bg-soft: rgba(148, 163, 199, .09);
+    --accent: #f2b544; --accent-soft: rgba(242, 181, 68, .12);
+    --radius: 14px;
+    --glass: blur(16px) saturate(1.4);
+    --shadow: 0 8px 32px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .4);
+    --c-missing: #e8930c; --c-unident: #7c5ce0; --c-unclaimed: #64748b;
+    --c-unsolved: #d92d2d; --c-allhomicide: #8c1d1d; --c-charley: #0c8a7d;
+  }
+  html, body { margin: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--ink); }
+  ::selection { background: rgba(242, 181, 68, .35); }
+  #map { position: absolute; inset: 0; background: #0b0e14; }
+  .muted { color: var(--ink-faint); font-weight: 400; }
+  button.btn, a.btn { border: 1px solid var(--line); background: var(--bg-soft);
+    color: var(--ink-soft); border-radius: 8px; font-size: 11.5px; padding: 5px 10px;
+    cursor: pointer; font-weight: 600; font-family: inherit; text-decoration: none;
+    display: inline-block; box-sizing: border-box; }
+  button.btn:hover, a.btn:hover { background: var(--accent-soft); color: var(--accent);
+    border-color: rgba(242, 181, 68, .4); }
+
+  /* ---------- top bar ---------- */
+  #topbar { position: absolute; top: 12px; left: 12px; z-index: 1100;
+    display: flex; gap: 8px; align-items: stretch; max-width: min(560px, calc(100vw - 340px)); }
+  #brand { background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 8px 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+  #brand .mark { flex: none; filter: drop-shadow(0 0 6px rgba(242, 181, 68, .45)); }
+  #brand b { font-size: 13px; letter-spacing: .16em; font-weight: 800; color: var(--ink); }
+  #brand b span { color: var(--accent); font-weight: 600; }
+  #brand .tag { font-size: 9px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink-faint); border: 1px solid var(--line); border-radius: 99px;
+    padding: 2px 7px; font-weight: 700; }
+  #searchwrap { position: relative; flex: 1; min-width: 0; }
+  #search { width: 100%; box-sizing: border-box; border: 1px solid var(--line); outline: none;
+    background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 9px 14px 9px 34px; font-size: 13.5px; color: var(--ink); font-family: inherit; }
+  #search:focus { border-color: rgba(242, 181, 68, .45); }
+  #search::placeholder { color: var(--ink-faint); }
+  #searchwrap .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-faint); font-size: 14px; pointer-events: none; }
+  #searchresults { display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    max-height: 340px; overflow-y: auto; }
+  #searchresults .sr { padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer;
+    display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+  #searchresults .sr:hover { background: var(--bg-soft); }
+  #searchresults .sr.sel { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+  #searchresults .sr .nm { font-weight: 600; }
+  #searchresults .sr .sub { color: var(--ink-soft); font-size: 12px; }
+  .typechip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: 1px 7px; border-radius: 99px; color: #fff; flex: none; }
+
+  /* ---------- layer panel ---------- */
+  #panel { position: absolute; top: 12px; right: 12px; z-index: 1100;
+    background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    width: 264px; font-size: 13px; overflow: hidden; }
+  #panel .p-head { display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px 8px; gap: 6px; }
+  #panel .p-head b { font-size: 13.5px; flex: 1; }
+  #panel .group-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--ink-faint); padding: 8px 14px 3px; font-weight: 700; }
+  #panel label.lrow { display: flex; align-items: center; gap: 8px; margin: 0;
+    padding: 5px 14px; cursor: pointer; }
+  #panel label.lrow:hover { background: var(--bg-soft); }
+  #panel .swatch { width: 11px; height: 11px; border-radius: 50%; flex: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  #panel .lname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #panel .count { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 12px; }
+  #panel .p-foot { padding: 10px 14px 12px; border-top: 1px solid var(--line);
+    color: var(--ink-faint); font-size: 11px; line-height: 1.5; margin-top: 8px; }
+  #matchline { padding: 2px 14px 8px; font-size: 11.5px; color: var(--c-charley);
+    font-weight: 600; line-height: 1.5; }
+  #warn { display: none; margin: 0 14px 10px; padding: 7px 10px; border-radius: 8px;
+    background: rgba(217, 45, 45, .14); color: #f0a3a3; font-size: 11.5px; line-height: 1.45;
+    border: 1px solid rgba(217, 45, 45, .3); }
+  #loading { display: none; padding: 0 14px 6px; font-size: 11px; color: var(--ink-faint); }
+  #toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    z-index: 1500; background: var(--ink); color: #fff; border-radius: 10px;
+    padding: 9px 16px; font-size: 12.5px; box-shadow: var(--shadow); opacity: 0;
+    pointer-events: none; transition: opacity .25s, transform .25s; max-width: 80vw; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #inview { padding: 0 14px 8px; font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+
+  /* ---------- marker visibility ---------- */
+  .mp-dot { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.55)); }
+  .mp-dot:hover { filter: drop-shadow(0 0 6px rgba(0,0,0,.6)) brightness(1.25); }
+  .search-ping { position: relative; width: 26px; height: 26px; }
+  .search-ping .ring { position: absolute; inset: 0; border-radius: 50%;
+    border: 3px solid #2456e6; animation: ping 1.5s ease-out infinite; }
+  .search-ping .core { position: absolute; inset: 7px; border-radius: 50%;
+    background: #2456e6; box-shadow: 0 0 0 2.5px #fff, 0 1px 6px rgba(0,0,0,.4); }
+  @keyframes ping { 0% { transform: scale(.55); opacity: .95; }
+                    100% { transform: scale(2.4); opacity: 0; } }
+
+  /* ---------- clusters ---------- */
+  .clusterwrap { background: transparent; border: none; }
+  .cluster { background: rgba(13, 17, 27, .92); border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-weight: 800; font-size: 12px;
+    border: 3px solid; box-shadow: 0 0 18px -4px currentColor, 0 2px 10px rgba(0,0,0,.55);
+    box-sizing: border-box; backdrop-filter: blur(4px); }
+
+  /* ---------- popups ---------- */
+  .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: var(--shadow);
+    background: rgba(16, 21, 31, .97); color: var(--ink);
+    border: 1px solid var(--line); backdrop-filter: var(--glass); }
+  .leaflet-popup-tip { background: rgba(16, 21, 31, .97);
+    border: 1px solid var(--line); box-shadow: none; }
+  .leaflet-popup-content { font-size: 13px; line-height: 1.5; margin: 12px 14px; max-width: 320px; }
+  .pop-type { font-weight: 700; text-transform: uppercase; font-size: 10.5px;
+    letter-spacing: .06em; margin-bottom: 3px; }
+  .pop-name { font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; margin: 1px 0 5px; }
+  .pop-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 12.5px; }
+  .pop-grid .k { color: var(--ink-faint); white-space: nowrap; }
+  .pop a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .pop a:hover { text-decoration: underline; }
+  .pop-links { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 12px; }
+  .narr { color: var(--ink-soft); font-size: 12px; margin-top: 7px; line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .centroid-note { color: var(--ink-faint); font-size: 10.5px; margin-top: 7px; }
+  .pop-photo { max-width: 130px; max-height: 130px; border-radius: 8px; display: block;
+    object-fit: cover; flex: none; }
+  .pop-photo-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 2px; }
+  .pop-photo-row .pop-grid { flex: 1; min-width: 0; }
+
+  .caselist { max-height: 300px; overflow-y: auto; margin-top: 4px;
+    border-top: 1px solid var(--line); }
+  .caselist .row { display: flex; gap: 8px; align-items: baseline; padding: 6px 2px;
+    border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .caselist .row:last-child { border-bottom: none; }
+  .caselist .d { font-variant-numeric: tabular-nums; color: var(--ink-soft); flex: none; font-size: 11.5px; }
+  .caselist .x { flex: 1; min-width: 0; }
+
+  /* ---------- case detail side panel ---------- */
+  #casepanel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: 400px;
+    max-width: calc(100vw - 24px); z-index: 1300; background: var(--bg-card);
+    backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    display: none; flex-direction: column; overflow: hidden; }
+  #casepanel .cp-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(242, 181, 68, .07), transparent); }
+  #casepanel .cp-head h2 { margin: 0 0 3px; font-size: 17px; letter-spacing: -.01em; }
+  #casepanel .cp-head .cp-sub { color: var(--ink-soft); font-size: 12px; }
+  #casepanel .cp-close { float: right; cursor: pointer; border: 1px solid var(--line);
+    background: var(--bg-soft); border-radius: 8px; width: 26px; height: 26px; font-size: 14px;
+    color: var(--ink-soft); }
+  #casepanel .cp-close:hover { color: var(--accent); border-color: rgba(242,181,68,.4); }
+  #casepanel .cp-body { padding: 14px 18px 18px; overflow-y: auto; font-size: 13px; line-height: 1.55; }
+  #casepanel .cp-body h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--ink-faint); margin: 16px 0 5px; font-weight: 700; }
+  #casepanel .cp-body h3:first-child { margin-top: 0; }
+  #casepanel table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  #casepanel td { padding: 2.5px 8px 2.5px 0; vertical-align: top; }
+  #casepanel td.k { color: var(--ink-faint); white-space: nowrap; width: 1%; }
+  #casepanel .cp-links { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 12.5px; }
+  #casepanel .cp-links a { color: var(--accent); text-decoration: none; font-weight: 600; margin-right: 14px; }
+  .photogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px; margin-top: 6px; }
+  .photogrid img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px;
+    cursor: pointer; background: var(--bg-soft); }
+  .photogrid img:hover { outline: 2px solid var(--accent); }
+  .linkchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    background: rgba(12, 138, 125, .1); border: 1px solid rgba(12, 138, 125, .35);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 4px; font-size: 12px; }
+  .chip { border: 1px solid rgba(12, 138, 125, .5); background: rgba(12, 138, 125, .12);
+    color: #5ad4c4; border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit; }
+  .chip:hover { background: rgba(12, 138, 125, .25); }
+  .chip.dupe { border-color: rgba(240, 195, 109, .5); color: #f0c36d;
+    background: rgba(240, 195, 109, .1); }
+  .chip.dupe:hover { background: rgba(240, 195, 109, .2); }
+
+  .series-badge { background: transparent; border: none; }
+  .sb-inner { width: 34px; height: 34px; border-radius: 50%; background: #7c3aed; color: #fff;
+    border: 2.5px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); display: flex;
+    align-items: center; justify-content: center; gap: 1px; font-size: 12px; font-weight: 800;
+    transition: transform .12s; }
+  .series-badge:hover .sb-inner { transform: scale(1.14); }
+
+  .match-card { border: 1px solid var(--line); border-left: 3px solid var(--c-unident);
+    border-radius: 10px; padding: 9px 11px; margin: 7px 0; background: var(--bg-soft); }
+  .match-card .m-top { display: flex; align-items: center; gap: 7px; font-size: 12.5px; flex-wrap: wrap; }
+  .match-card .m-score { font-size: 10px; font-weight: 800; padding: 2px 8px;
+    border-radius: 99px; color: #fff; flex: none; }
+  .match-card .m-why { color: var(--ink-soft); font-size: 11.5px; margin-top: 4px; line-height: 1.45; }
+  .match-card .m-narr { color: var(--ink-soft); font-size: 12px; margin-top: 5px; line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .match-card .m-links { margin-top: 6px; font-size: 12px; }
+  .match-card .m-links a { color: var(--accent); text-decoration: none; font-weight: 600; margin-right: 12px; }
+
+  /* ---------- timeline ---------- */
+  #timeline { display: none; position: absolute; bottom: 26px; left: 50%;
+    transform: translateX(-50%); z-index: 1100; background: var(--bg-card);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 16px;
+    align-items: center; gap: 10px; font-size: 12px; max-width: calc(100vw - 40px); }
+  #timeline .tl-y { font-variant-numeric: tabular-nums; font-weight: 700; width: 34px; text-align: center; }
+  #timeline input[type=range] { width: 110px; accent-color: var(--c-unsolved); }
+  #timeline .tl-lab { color: var(--ink-faint); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: .05em; font-weight: 700; }
+  #timeline .tl-n { color: var(--ink-soft); font-size: 11.5px; min-width: 90px; }
+
+  /* ---------- modals ---------- */
+  .modal { display: none; position: absolute; inset: 0; z-index: 1400;
+    background: rgba(5, 8, 14, .66); backdrop-filter: blur(3px); }
+  .modal .m-card { position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); width: min(880px, calc(100vw - 40px));
+    max-height: calc(100vh - 60px); overflow-y: auto; background: rgba(13, 17, 27, .97);
+    border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 22px 26px 26px; box-sizing: border-box; }
+  .modal h2 { margin: 0 0 2px; font-size: 19px; letter-spacing: -.01em; }
+  .modal .sm-sub { color: var(--ink-soft); font-size: 12.5px; margin-bottom: 16px; }
+  .modal .sm-close { position: absolute; top: 14px; right: 16px; border: none;
+    background: var(--bg-soft); border-radius: 8px; width: 28px; height: 28px;
+    cursor: pointer; color: var(--ink-soft); font-size: 14px; }
+  .statcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 10px; margin-bottom: 18px; }
+  .statcard { background: var(--bg-soft); border-radius: 10px; padding: 10px 12px; }
+  .statcard .v { font-size: 19px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .statcard .l { font-size: 10.5px; color: var(--ink-soft); text-transform: uppercase;
+    letter-spacing: .05em; margin-top: 1px; font-weight: 600; }
+  .sm-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .sm-sec h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--ink-faint); margin: 0 0 8px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; }
+  .bar-row .bl { width: 128px; flex: none; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; color: var(--ink-soft); }
+  .bar-row .bt { flex: 1; background: var(--bg-soft); border-radius: 5px; height: 14px; position: relative; }
+  .bar-row .bf { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+  .bar-row .bv { flex: none; width: 62px; text-align: right; font-variant-numeric: tabular-nums;
+    font-weight: 600; font-size: 11.5px; }
+  .years-chart { display: flex; align-items: flex-end; gap: 2px; height: 96px; margin: 6px 0 2px; }
+  .years-chart .ycol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+    position: relative; cursor: default; }
+  .years-chart .yall { background: rgba(217, 45, 45, .3); border-radius: 2px 2px 0 0; position: relative; }
+  .years-chart .yun { background: var(--c-unsolved); border-radius: 2px 2px 0 0;
+    position: absolute; bottom: 0; left: 0; right: 0; }
+  .years-chart .ylab { font-size: 9px; color: var(--ink-faint); text-align: center; margin-top: 3px; }
+  table.sm-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  table.sm-table td, table.sm-table th { padding: 4px 8px 4px 0; text-align: left;
+    border-bottom: 1px solid var(--line); }
+  table.sm-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--ink-faint); }
+  table.sm-table td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  .about-body { font-size: 13.5px; line-height: 1.65; }
+  .about-body h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--ink-faint); margin: 18px 0 6px; }
+  .about-body a { color: var(--accent); }
+
+  /* ---------- dark Leaflet chrome ---------- */
+  .leaflet-bar a, .leaflet-bar a:hover { background: rgba(16, 21, 31, .95); color: #cdd6e4; }
+  .leaflet-bar { border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .leaflet-bar a { border-bottom: 1px solid var(--line); }
+  .leaflet-bar:last-child a:last-child { border-bottom: none; }
+  .leaflet-control-layers { background: rgba(16, 21, 31, .95); color: var(--ink); border-radius: 10px;
+    border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .leaflet-control-attribution { background: rgba(13, 17, 27, .75); color: var(--ink-faint);
+    font-size: 10px; }
+  .leaflet-control-attribution a { color: var(--ink-soft); }
+  .leaflet-control-scale-line { background: rgba(13, 17, 27, .7); color: #cdd6e4;
+    border-color: rgba(148, 163, 199, .5); }
+  .leaflet-tooltip { background: rgba(16, 21, 31, .96); color: var(--ink); border: 1px solid var(--line);
+    box-shadow: var(--shadow); }
+  .leaflet-tooltip-top:before { border-top-color: var(--line); }
+
+  /* ---------- scrollbars ---------- */
+  #casepanel .cp-body::-webkit-scrollbar, #searchresults::-webkit-scrollbar,
+  .modal .m-card::-webkit-scrollbar, .caselist::-webkit-scrollbar { width: 9px; }
+  #casepanel .cp-body::-webkit-scrollbar-thumb, #searchresults::-webkit-scrollbar-thumb,
+  .modal .m-card::-webkit-scrollbar-thumb, .caselist::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 199, .25); border-radius: 99px; border: 2px solid transparent;
+    background-clip: content-box; }
+  #casepanel .cp-body::-webkit-scrollbar-thumb:hover { background: rgba(242, 181, 68, .45); }
+
+  /* ---------- lead finder ---------- */
+  .leadsbox { border: 1px solid rgba(242, 181, 68, .3); background: var(--accent-soft);
+    border-radius: 10px; padding: 9px 11px; }
+  .leadsel { background: rgba(16, 21, 31, .9); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 7px; font-size: 11.5px; padding: 4px 6px; font-family: inherit; }
+  .lead-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 2px;
+    border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .lead-row:last-child { border-bottom: none; }
+  .lead-row .ld { font-variant-numeric: tabular-nums; color: var(--accent); flex: none;
+    font-size: 11px; font-weight: 700; min-width: 62px; text-align: right; }
+  .lead-row .lx { flex: 1; min-width: 0; }
+
+  /* ---------- data health ---------- */
+  #healthwrap { padding: 2px 14px 8px; }
+  #healthbtn { width: 100%; text-align: center; }
+  .hdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px;
+    vertical-align: middle; }
+  .hdot.ok { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+  .hdot.warn { background: #f2b544; box-shadow: 0 0 6px #f2b54488; }
+  .hdot.stale { background: #d92d2d; box-shadow: 0 0 6px #d92d2d88; }
+  #healthbody { font-size: 11.5px; color: var(--ink-soft); line-height: 1.55; padding-top: 7px; }
+  #healthbody .hrow { display: flex; justify-content: space-between; gap: 8px;
+    padding: 2.5px 0; border-bottom: 1px dashed var(--line); }
+  #healthbody .hrow:last-child { border-bottom: none; }
+  #healthbody .hv { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); flex: none; }
+
+  @media (max-width: 720px) {
+    #topbar { max-width: calc(100vw - 24px); right: 12px; }
+    #panel { top: 62px; width: 232px; }
+    #casepanel { width: calc(100vw - 24px); }
+    .modal .m-card { padding: 16px; }
+    .sm-cols { grid-template-columns: 1fr; }
+    #timeline { flex-wrap: wrap; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="topbar">
+  <div id="brand" title="Coldtrail Atlas — an open atlas for missing &amp; unidentified persons">
+    <svg class="mark" width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" stroke="#f2b544" stroke-width="1.7"/>
+      <path d="M12 3.6 L14.4 12 L12 20.4 L9.6 12 Z" fill="#f2b544"/>
+      <circle cx="12" cy="12" r="1.7" fill="#0d111b"/>
+    </svg>
+    <b>COLDTRAIL <span>ATLAS</span></b>
+    <span class="tag">open data</span>
+  </div>
+  <div id="searchwrap">
+    <span class="icon">&#128269;</span>
+    <input id="search" type="text" placeholder="Search names, places, case details… ( / )" autocomplete="off">
+    <div id="searchresults"></div>
+  </div>
+</div>
+
+<div id="casepanel"></div>
+<div id="toast"></div>
+
+<div id="timeline">
+  <button class="btn" id="tl-play" title="Animate years">&#9654; Play</button>
+  <span class="tl-lab">From</span>
+  <input type="range" id="tl-from" min="1976" max="2025" value="1976" step="1">
+  <span class="tl-y" id="tl-from-l">1976</span>
+  <span class="tl-lab">To</span>
+  <input type="range" id="tl-to" min="1976" max="2025" value="2025" step="1">
+  <span class="tl-y" id="tl-to-l">2025</span>
+  <span class="tl-n" id="tl-n"></span>
+  <button class="btn" id="tl-reset">Reset</button>
+</div>
+
+<div class="modal" id="statsmodal" onclick="if(event.target===this)closeModal('statsmodal')">
+  <div class="m-card">
+    <button class="sm-close" onclick="closeModal('statsmodal')">&#10005;</button>
+    <div id="statsbody"><div style="color:#888;padding:40px;text-align:center">Loading statistics…</div></div>
+  </div>
+</div>
+
+<div class="modal" id="aboutmodal" onclick="if(event.target===this)closeModal('aboutmodal')">
+  <div class="m-card">
+    <button class="sm-close" onclick="closeModal('aboutmodal')">&#10005;</button>
+    <h2>About this map</h2>
+    <div class="sm-sub">Personal research project — all data stored locally.</div>
+    <div class="about-body">
+      <h3>Sources</h3>
+      <p><b>NamUs</b> (national database of missing &amp; unidentified persons) — Missing Persons,
+      Unidentified Persons, and Unclaimed Persons layers, incl. photos and case files via
+      <a href="https://www.namus.gov" target="_blank" rel="noopener">namus.gov</a>.<br>
+      <b>The Charley Project</b> — named missing-person cases with photos and narratives
+      (<a href="https://charleyproject.org" target="_blank" rel="noopener">charleyproject.org</a>).<br>
+      <b>FBI / Murder Accountability Project</b> — Supplementary Homicide Reports 1976–2025
+      (929,433 records). The FBI does not collect victim names or street addresses, so homicide
+      data is shown as county aggregates.<br>
+      <b>Washington Post</b> — 52,179 <i>named</i> homicide victims with incident locations,
+      50 U.S. cities, 2007–2017, incl. arrest disposition.<br>
+      <b>FBI UCR</b> — annual murder counts &amp; clearances by county (1965–2025), shown inside
+      each county's breakdown.<br>
+      <b>Doe Network</b> — unidentified-person case files with discovery circumstances, evidence
+      availability (DNA/dental/fingerprints), photos, and direct NamUs/NCIC/NCMEC cross-references
+      (<a href="https://www.doenetwork.org" target="_blank" rel="noopener">doenetwork.org</a>).
+      Folded into the Unidentified Persons layer; each case links to its NamUs record when the
+      Doe Network file cites one.</p>
+      <h3>Lead finder</h3>
+      <p>Every case panel carries a <b>&#129517; lead finder</b>: it surfaces counterpart cases near the
+      case's location and around its date — e.g. unidentified remains found close by when someone went
+      missing, or missing-person reports matching an anonymous find. Results are drawn on the map as an
+      amber search radius. These are <i>geographic and temporal hypotheses only</i> — never evidence —
+      and should be verified against the actual case files.</p>
+      <h3>Cross-linking</h3>
+      <p><b>Same-person links:</b> Charley Project and NamUs records are matched by name, state,
+      sex and date — linked people show a chip in their case panel.<br>
+      <b>Homicide &rarr; NamUs matches:</b> anonymous MAP homicide records are cross-matched to
+      NamUs Unidentified Persons cases (same county, period, sex, estimated age, ethnicity).
+      These are <i>probable</i> links for investigation, not confirmed identifications — always
+      review the NamUs case file.<br>
+      <b>Doe Network &rarr; NamUs links:</b> taken directly from the cross-reference fields in
+      each Doe Network case file (high confidence, score 100).<br>
+      <b>Related filings:</b> unidentified-person cases in the same county with near-identical
+      find descriptions are grouped into series (e.g., individual teeth catalogued separately
+      from one beach) and flagged with a &#128279; note in the case panel — they are separate
+      catalog entries, not separate people.</p>
+      <h3>Notes &amp; limitations</h3>
+      <p>NamUs layers show the newest 3,000 cases per viewport — zoom in for full coverage.
+      Homicide circles sit on county centroids. Nothing here is sent to third parties;
+      the only external requests are map tiles and case-file links you open yourself.</p>
+      <p><b>Location accuracy:</b> NamUs publishes city-level geocodes, not street addresses —
+      many cases in the same city share one point (popups/panels flag this with
+      "📍 Approximate location"). FBI MAP homicide records carry no address at all (county
+      centroid only). Washington Post records are true incident locations, but cover just
+      50 cities, 2007–2017. Treat every missing-person dot as "somewhere in this city" unless
+      the case file says otherwise.</p>
+      <h3>Keyboard</h3>
+      <p><b>/</b> focus search &nbsp;·&nbsp; <b>Esc</b> close panels &nbsp;·&nbsp;
+      click a circle for county stats &amp; case list.</p>
+      <h3>Open source</h3>
+      <p>This tool is open source: the repository holds the code and this interface only — every dataset
+      is rebuilt locally from the public sources above via the bundled ingest scripts
+      (<b>make bootstrap</b>), so the data you see is always as fresh as the last sync.</p>
+    </div>
+  </div>
+</div>
+
+<div id="panel">
+  <div class="p-head">
+    <b>Layers</b>
+    <button class="btn" id="exportbtn" title="Export current viewport as GeoJSON">&#11015;&#65039; Export</button>
+    <button class="btn" onclick="openModal('aboutmodal')">&#9432; About</button>
+    <button class="btn" onclick="openStats()">&#128202; Stats</button>
+  </div>
+  <div id="layers"></div>
+  <div id="matchline"></div>
+  <div id="inview"></div>
+  <div id="loading">Loading…</div>
+  <div id="warn"></div>
+  <div id="healthwrap">
+    <button class="btn" id="healthbtn" title="Where this data comes from and how fresh it is">&#129658; Data health<span class="hdot" id="healthdot" style="display:none"></span></button>
+    <div id="healthbody" style="display:none"></div>
+  </div>
+  <div class="p-foot">
+    <b>NamUs / Charley</b> — individual cases (max 3,000/viewport, newest first).
+    <b>Homicides</b> — county aggregates; circle &prop; cases, click for stats &amp; case list.
+    Use the timeline to filter homicide years.
+  </div>
+</div>
+
+<script>
+window.addEventListener("error", function (e) {
+  var w = document.getElementById("warn");
+  if (w) { w.style.display = "block"; w.textContent = "⚠ JS error: " + (e.message || e.type); }
+}, true);
+</script>
+<script src="/static/leaflet.js"></script>
+<script src="/static/leaflet.markercluster.js"></script>
+<script>
+const LAYERS = {
+  missing:           { label: "Missing persons",      color: "#e8930c", mode: "points", group: "Missing & unidentified people" },
+  charley:           { label: "Charley Project (named)", color: "#0c8a7d", mode: "points", group: "Missing & unidentified people" },
+  unidentified:      { label: "Unidentified persons", color: "#7c5ce0", mode: "points", group: "Missing & unidentified people" },
+  unclaimed:         { label: "Unclaimed persons",    color: "#64748b", mode: "points", group: "Missing & unidentified people" },
+  homicide_named:    { label: "Named homicide victims (WaPo)", color: "#be185d", mode: "points", group: "Named homicide victims (WaPo, 50 cities)" },
+  homicide_unsolved: { label: "Unsolved homicides",   color: "#d92d2d", mode: "county", group: "Homicides (FBI/MAP)" },
+  homicide_all:      { label: "All homicides",        color: "#8c1d1d", mode: "county", group: "Homicides (FBI/MAP)" },
+};
+const LAYER_FOR_TYPE = { missing: "missing", charley: "charley",
+  unidentified: "unidentified", unclaimed: "unclaimed", homicide_named: "homicide_named" };
+const HOMICIDE_KEYS = ["homicide_unsolved", "homicide_all", "homicide_named"];
+const DEFAULT_ACTIVE = ["missing", "unidentified", "unclaimed", "homicide_unsolved",
+  "homicide_named", "charley"];
+const groups = {};
+const viewportData = {};   // layer -> last fetched payload (for export)
+
+// --- restore state from URL hash / localStorage ------------------------------
+function parseHash() {
+  const h = location.hash.replace(/^#/, "");
+  const out = {};
+  for (const part of h.split("&")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i)] = decodeURIComponent(part.slice(i + 1));
+  }
+  return out;
+}
+let startView = [39.5, -98.35], startZoom = 4;
+let active = null;
+{
+  const hs = parseHash();
+  if (hs.map) {
+    const p = hs.map.split("/").map(Number);
+    if (!isNaN(p[1])) { startView = [p[1], p[2]]; startZoom = p[0] || 4; }
+  }
+  if (hs.layers != null) {
+    active = new Set(hs.layers.split(",").filter(k => LAYERS[k]));
+  } else {
+    try {
+      const saved = localStorage.getItem("mp_layers");
+      if (saved != null) {
+        const arr = JSON.parse(saved);
+        if (Array.isArray(arr)) active = new Set(arr.filter(k => LAYERS[k]));
+      }
+    } catch (e) { /* fall through to defaults */ }
+    if (!active) active = new Set(DEFAULT_ACTIVE);
+  }
+}
+
+// --- toast ---------------------------------------------------------------------
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3800);
+}
+function setLayerCheckbox(key, on) {
+  const span = document.getElementById("count-" + key);
+  const label = span && span.closest("label");
+  const input = label && label.querySelector("input");
+  if (input) input.checked = on;
+}
+// Make sure a layer is active (e.g. when opening a searched person whose layer
+// is currently filtered out) so their bubble actually appears on the map.
+function ensureLayer(key, announce) {
+  if (!key || !LAYERS[key] || active.has(key)) return false;
+  active.add(key);
+  groups[key].addTo(map);
+  setLayerCheckbox(key, true);
+  persistState();
+  if (announce) toast('Enabled “' + LAYERS[key].label + '” to show this person');
+  return true;
+}
+
+const map = L.map("map", { zoomControl: false }).setView(startView, startZoom);
+L.control.zoom({ position: "topleft" }).addTo(map);
+// Dark basemap: Esri Dark Gray Canvas (keyless, free with attribution).
+// CARTO's dark_all tiles now require an API key, so they are not used.
+const dark = L.layerGroup([
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Tiles &copy; Esri — Esri, TomTom, Garmin, METI/NASA, USGS" }),
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19 }),
+]);
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" });
+const topo = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom: 19, attribution: "Tiles &copy; Esri" });
+const imagery = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom: 19, attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics" });
+dark.addTo(map);
+L.control.layers(
+  { "Dark (Esri)": dark, "Street (OSM)": osm, "Topo (Esri)": topo, "Satellite (Esri)": imagery },
+  null, { position: "bottomright" }).addTo(map);
+L.control.scale({ imperial: true, position: "bottomleft" }).addTo(map);
+
+function clusterIcon(color) {
+  return function (cluster) {
+    const n = cluster.getChildCount();
+    const size = n < 100 ? 32 : n < 1000 ? 38 : 46;
+    const txt = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : n;
+    return L.divIcon({
+      html: '<div class="cluster" style="width:' + size + 'px;height:' + size + 'px;border-color:' + color + ';color:' + color + '">' + txt + '</div>',
+      className: "clusterwrap", iconSize: [size, size] });
+  };
+}
+for (const [key, cfg] of Object.entries(LAYERS)) {
+  groups[key] = cfg.mode === "county"
+    ? L.layerGroup().addTo(map)
+    : L.markerClusterGroup({ maxClusterRadius: 42, disableClusteringAtZoom: 13,
+        spiderfyOnMaxZoom: true, iconCreateFunction: clusterIcon(cfg.color) }).addTo(map);
+  if (!active.has(key)) map.removeLayer(groups[key]);
+}
+
+// --- layer control panel ------------------------------------------------------
+const layersDiv = document.getElementById("layers");
+let lastGroup = null;
+for (const [key, cfg] of Object.entries(LAYERS)) {
+  if (cfg.group !== lastGroup) {
+    lastGroup = cfg.group;
+    const gl = document.createElement("div");
+    gl.className = "group-label";
+    gl.textContent = cfg.group;
+    layersDiv.appendChild(gl);
+  }
+  const label = document.createElement("label");
+  label.className = "lrow";
+  label.innerHTML =
+    '<input type="checkbox" ' + (active.has(key) ? "checked" : "") + '>' +
+    '<span class="swatch" style="background:' + cfg.color + '"></span>' +
+    '<span class="lname">' + cfg.label + '</span><span class="count" id="count-' + key + '" title="National total — all records in the database, not just what is on screen"></span>';
+  label.querySelector("input").addEventListener("change", e => {
+    if (e.target.checked) { active.add(key); groups[key].addTo(map); }
+    else { active.delete(key); map.removeLayer(groups[key]); }
+    persistState();
+    tlSync();
+    fetchVisible();
+  });
+  layersDiv.appendChild(label);
+}
+// Option row: collapse series (e.g. teeth catalogued one-by-one from the same
+// find) into a single purple badge instead of N spiderfied dots.
+const grpRow = document.createElement("label");
+grpRow.className = "lrow";
+grpRow.style.borderTop = "1px solid var(--line)";
+grpRow.style.marginTop = "5px";
+grpRow.title = "Collapse related filings (same location & description) into one badge";
+grpRow.innerHTML = '<input type="checkbox" id="grpSeries">' +
+  '<span class="swatch" style="background:#7c3aed"></span>' +
+  '<span class="lname">Group related filings</span>';
+layersDiv.appendChild(grpRow);
+const grpBox = document.getElementById("grpSeries");
+try { grpBox.checked = localStorage.getItem("mp_grpseries") === "1"; } catch (e) {}
+grpBox.addEventListener("change", () => {
+  try { localStorage.setItem("mp_grpseries", grpBox.checked ? "1" : "0"); } catch (e) {}
+  fetchVisible();
+});
+function persistState() {
+  try { localStorage.setItem("mp_layers", JSON.stringify([...active])); } catch (e) {}
+  updateHash();
+}
+function homicideKeysActive() {
+  return HOMICIDE_KEYS.some(k => active.has(k));
+}
+function timelineActive() {
+  return homicideKeysActive() && (TL.from > 1976 || TL.to < 2025);
+}
+function updateHash() {
+  const c = map.getCenter();
+  const parts = ["map=" + map.getZoom() + "/" + c.lat.toFixed(3) + "/" + c.lng.toFixed(3),
+                 "layers=" + [...active].join(",")];
+  if (timelineActive()) parts.push("y=" + TL.from + "-" + TL.to);
+  history.replaceState(null, "", "#" + parts.join("&"));
+}
+fetch("/api/summary").then(r => r.json()).then(d => {
+  for (const [k, v] of Object.entries(d.layers || {})) {
+    if (k === "matches" || k === "links") continue;
+    const el = document.getElementById("count-" + k);
+    if (el) el.textContent = v ? v.toLocaleString() : "";
+  }
+  const ml = document.getElementById("matchline");
+  const bits = [];
+  if (d.layers && d.layers.matches)
+    bits.push("★ " + d.layers.matches.toLocaleString() + " homicide records linked to NamUs files");
+  if (d.layers && d.layers.links)
+    bits.push("★ " + d.layers.links.toLocaleString() + " people cross-referenced across sources");
+  ml.innerHTML = bits.join("<br>");
+}).catch(() => {});
+
+// --- formatting helpers ---------------------------------------------------------
+function fmtDate(p) {
+  if (!p.date_event) return "";
+  return p.date_event_kind === "last_seen" ? "Last seen " + p.date_event
+       : (p.date_event_kind === "found" || p.date_event_kind === "death")
+         ? "Date " + p.date_event : p.date_event;
+}
+const NOISE = new Set(["Relationship not determined", "Other or type unknown",
+  "Unknown or not reported", "Other", "Not reported", "Unknown", "None"]);
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmtHeight(inches) {
+  if (inches == null) return null;
+  return Math.floor(inches / 12) + "'" + (inches % 12) + '"';
+}
+const TYPE_COLORS = { missing: "#e8930c", charley: "#0c8a7d", unidentified: "#7c5ce0",
+  unclaimed: "#64748b", homicide: "#d92d2d", homicide_named: "#be185d" };
+const TYPE_LABELS = { missing: "Missing", charley: "Charley", unidentified: "Unidentified",
+  unclaimed: "Unclaimed", homicide: "Homicide", homicide_named: "Named homicide" };
+function typeChip(t) {
+  return '<span class="typechip" style="background:' + (TYPE_COLORS[t] || "#666") + '">' + (TYPE_LABELS[t] || t) + '</span>';
+}
+function isCharleyId(sid) {
+  return sid && !/^(MP|UP|UCP)/.test(sid);
+}
+function photoURL(p, key) {
+  const sid = p.source_case_id || "";
+  if (!sid) return null;
+  if (sid.startsWith("DOE"))
+    return "/api/doe-image?id=" + encodeURIComponent(sid);
+  if (key === "charley" || isCharleyId(sid))
+    return "/api/charley-image?id=" + encodeURIComponent(sid);
+  return "/api/namus-image?id=" + encodeURIComponent(sid);
+}
+
+// --- point popups -----------------------------------------------------------------
+function popupHTML(p, key) {
+  const cfg = LAYERS[key];
+  const rows = [];
+  const add = (k, v) => {
+    if (v == null || v === "") return;
+    const s = String(v);
+    if (NOISE.has(s)) return;
+    rows.push('<span class="k">' + k + '</span><span>' + esc(s) + '</span>');
+  };
+  let html = '<div class="pop-type" style="color:' + cfg.color + '">' + cfg.label + '</div>';
+  html += p.name ? '<div class="pop-name">' + esc(p.name) + '</div>'
+                 : '<div class="pop-name muted">(unnamed)</div>';
+  const pu = p.has_photo ? photoURL(p, key) : null;
+  if (pu) {
+    html += '<div class="pop-photo-row"><img class="pop-photo" loading="lazy" src="' + pu + '"' +
+      ' onerror="this.parentNode.style.display=\'none\'" alt="case photo"><div class="pop-grid">';
+  } else {
+    html += '<div class="pop-grid">';
+  }
+  add("Sex", p.sex); add("Age", p.age_at_event); add("Race/Ethnicity", p.ethnicity);
+  const d = fmtDate(p);
+  if (d) rows.push('<span class="k">Date</span><span>' + esc(d.replace(/^(Last seen|Date) /, "")) +
+    (d.startsWith("Last") ? " <span class='muted'>(last seen)</span>" : "") + '</span>');
+  const loc = [p.city, p.county_label, p.state].filter(Boolean).join(", ");
+  if (loc) add("Location", loc);
+  add("Height", fmtHeight(p.height_inches));
+  add("Weight", p.weight_lbs != null ? p.weight_lbs + " lbs" : null);
+  add("Hair", p.hair_color); add("Eyes", p.eye_color);
+  add("Agency", p.agency);
+  add("Status", p.is_resolved ? "Solved/identified" : "Open");
+  if (p.weapon) add("Weapon", p.weapon);
+  if (p.relationship) add("Relationship", p.relationship);
+  if (p.situation) add("Situation", p.situation);
+  const off = [p.off_sex, p.off_age != null ? "age " + p.off_age : null, p.off_race]
+    .filter(Boolean).join(", ");
+  if (off) add("Offender*", off);
+  if (p.msa) add("Metro area", p.msa);
+  html += rows.join("") + '</div></div>';
+  if (p.narrative) html += '<div class="narr">' + esc(p.narrative) +
+    (String(p.narrative).length >= 590 ? "…" : "") + '</div>';
+  if (key.indexOf("homicide") === 0)
+    html += key === "homicide_named"
+      ? '<div class="centroid-note">WaPo city homicide project — location as reported; 50 cities, 2007–2017.</div>'
+      : '<div class="centroid-note">Position = county centroid; MAP records carry no street address. *as reported by agency</div>';
+  else if (p.coord_share > 3)
+    html += '<div class="centroid-note">📍 Approximate location — ' +
+      esc([p.city, p.state].filter(Boolean).join(", ") || "this area") +
+      ' city-level geocode (' + p.coord_share.toLocaleString() + " cases share this point).</div>";
+  if (p.series_id && p.series_n > 1)
+    html += '<div class="centroid-note" style="border-left:3px solid #7c3aed">&#128279; <b>One of ' + p.series_n +
+      ' related filings</b> — same location &amp; find description (separate catalogued items from the same case(s), not separate people). ' +
+      '<a href="#" onclick="openCasePanel(\'' + esc(p.source_case_id) + '\');return false;">See the series &rarr;</a></div>';
+  const links = namusLinks(p, key);
+  if (links) html += '<div class="pop pop-links">' + links + '</div>';
+  return html;
+}
+// NamUs share URLs decoded from their QR codes: /<Module>/Case#/<numeric id>
+const NAMUS_MODULE = { MP: "MissingPersons", UP: "UnidentifiedPersons", UCP: "UnclaimedPersons" };
+function namusParts(sid) {
+  const prefix = sid && sid.startsWith("UCP") ? "UCP"
+               : sid && sid.startsWith("MP") ? "MP"
+               : sid && sid.startsWith("UP") ? "UP" : null;
+  return prefix ? { prefix, mod: NAMUS_MODULE[prefix], num: sid.slice(prefix.length) } : null;
+}
+// Panel note when the stored point is a shared city/county geocode rather
+// than a precise address (NamUs publishes city-level coordinates; MAP has none).
+function approxNote(c) {
+  if (!c.coord_share || c.coord_share <= 3) return "";
+  return '<div class="centroid-note" style="margin-top:6px">📍 Approximate location — '
+    + esc([c.city, c.state].filter(Boolean).join(", ") || "this area")
+    + ' (city-level geocode; ' + c.coord_share.toLocaleString() + ' cases share this point)</div>';
+}
+function namusLinks(p, key) {
+  const sid = p.source_case_id || "";
+  const det = sid
+    ? '<a href="#" onclick="openCasePanel(\'' + esc(sid) + '\');return false;">Full details &rarr;</a>'
+      + ' &nbsp;·&nbsp; <a href="#" title="Search for related cases nearby and around this date"'
+      + ' onclick="openCasePanel(\'' + esc(sid) + '\');return false;">&#129517; Leads</a>'
+    : "";
+  const np = namusParts(sid);
+  if (np) {
+    return det
+      + ' &nbsp;·&nbsp; <a href="https://www.namus.gov/' + np.mod + '/Case#/' + np.num + '" target="_blank" rel="noopener">NamUs case file</a>'
+      + ' &nbsp;·&nbsp; <a href="https://www.namus.gov/api/CaseSets/NamUs/' + np.mod + '/Cases/' + np.num + '" target="_blank" rel="noopener">JSON</a>';
+  }
+  if (key === "charley" && p.profile_url)
+    return det + ' &nbsp;·&nbsp; <a href="' + esc(p.profile_url) + '" target="_blank" rel="noopener">Charley case file</a>';
+  if (sid.startsWith("DOE") && p.profile_url)
+    return det + ' &nbsp;·&nbsp; <a href="' + esc(p.profile_url) + '" target="_blank" rel="noopener">Doe Network case file</a>';
+  return det;
+}
+</script>
+<script>
+// --- modals ----------------------------------------------------------------------
+function openModal(id) { document.getElementById(id).style.display = "block"; }
+function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+// --- full-case side panel ---------------------------------------------------------
+function closeCasePanel() {
+  const el = document.getElementById("casepanel");
+  el.style.display = "none"; el.innerHTML = "";
+  if (window.leadsLayer) { map.removeLayer(window.leadsLayer); window.leadsLayer = null; }
+}
+async function openCasePanel(sid) {
+  const el = document.getElementById("casepanel");
+  el.style.display = "flex";
+  map.closePopup();
+  el.innerHTML = '<div class="cp-body" style="color:#888">Loading ' + esc(sid) + '…</div>';
+  try {
+    const r = await fetch('/api/case?id=' + encodeURIComponent(sid)).then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+    });
+    el.innerHTML = casePanelHTML(r);
+    loadNearby(sid);
+    runLeads(sid);
+  } catch (e) {
+    el.innerHTML = '<div class="cp-body">Load failed: ' + esc(e.message) +
+      '<div class="cp-links"><a href="#" onclick="closeCasePanel();return false;">Close</a></div></div>';
+  }
+}
+// --- nearby cases (appended to the open case panel) ---------------------------
+async function loadNearby(sid) {
+  const body = document.querySelector("#casepanel .cp-body");
+  if (!body) return;
+  try {
+    const r = await fetch('/api/nearby?id=' + encodeURIComponent(sid)).then(r => r.json());
+    if (!r.nearby || !r.nearby.length) return;
+    const sec = document.createElement("div");
+    sec.innerHTML = '<h3>Cases within ' + r.radius_km + ' km <span class="muted">— any type</span></h3>' +
+      '<div class="caselist" style="border-top:none">' + r.nearby.map(n => {
+        const nm = [n.first_name, n.last_name].filter(Boolean).join("") || "(unnamed)";
+        return '<div class="row"><span class="d">' + esc((n.date_event || "?").slice(0, 10)) + '</span>' +
+          '<span class="x">' + typeChip(n.case_type) + ' <b>' + esc(nm) + '</b> ' +
+          '<span class="muted">' + esc([n.city, n.state].filter(Boolean).join(", ")) +
+          ' · ' + n.distance_km + ' km</span></span>' +
+          '<a href="#" onclick="openCasePanel(\'' + esc(n.source_case_id) + '\');return false;">open &rarr;</a></div>';
+      }).join("") + '</div>';
+    const linksEl = body.querySelector(".cp-links");
+    if (linksEl) body.insertBefore(sec, linksEl);
+    else body.appendChild(sec);
+  } catch (e) { /* nearby is optional */ }
+}
+// --- lead finder: geographic/temporal counterpart hypotheses -------------------
+window.leadsLayer = null;
+async function runLeads(sid) {
+  const out = document.getElementById("lead-out");
+  if (!out) return;
+  const rSel = document.getElementById("lead-r"), wSel = document.getElementById("lead-w");
+  const r = rSel ? +rSel.value : 150, w = wSel ? +wSel.value : 365;
+  out.innerHTML = '<span class="muted">Searching for leads…</span>';
+  if (window.leadsLayer) map.removeLayer(window.leadsLayer);
+  window.leadsLayer = L.layerGroup().addTo(map);
+  try {
+    const d = await fetch('/api/leads?case=' + encodeURIComponent(sid) + '&r=' + r + '&w=' + w)
+      .then(r => r.json());
+    if (d.error) { out.innerHTML = '<span class="muted">' + esc(d.error) + '</span>'; return; }
+    const ref = d.ref || {};
+    if (ref.lat == null || !ref.date_event) {
+      out.innerHTML = '<span class="muted">' + esc(d.note || "This case has no geocoded date to search from.") + '</span>';
+      return;
+    }
+    const circle = L.circle([ref.lat, ref.lon], {
+      radius: r * 1609.34, color: "#f2b544", weight: 1.4, dashArray: "6 4",
+      fillColor: "#f2b544", fillOpacity: 0.04 }).addTo(window.leadsLayer);
+    if (!d.candidates || !d.candidates.length) {
+      out.innerHTML = '<span class="muted">No counterpart cases within ' + r + ' mi &plusmn; ' + w +
+        ' days. Try a wider window.</span>';
+      map.fitBounds(circle.getBounds().pad(0.2));
+      return;
+    }
+    for (const c of d.candidates) {
+      L.circleMarker([c.lat, c.lon], {
+        radius: 5, color: "#f2b544", weight: 1.6, dashArray: "3 2",
+        fillColor: "#f2b544", fillOpacity: 0.3 })
+        .bindPopup('<div class="pop-type" style="color:#f2b544">LEAD CANDIDATE</div>' +
+          '<div class="pop-name">' + esc([c.first_name, c.last_name].filter(Boolean).join(" ") || "(unnamed)") + '</div>' +
+          '<div class="pop-grid"><span class="k">Case</span><span>' + esc(c.source_case_id) + '</span>' +
+          '<span class="k">Date</span><span>' + esc(c.date_event) + '</span>' +
+          '<span class="k">Distance</span><span>' + c.distance_mi + ' mi</span>' +
+          '<span class="k">Date &Delta;</span><span>' + c.date_delta_days + ' days</span></div>' +
+          '<div class="pop pop-links"><a href="#" onclick="openCasePanel(\'' + esc(c.source_case_id) + '\');return false;">Open case &rarr;</a></div>')
+        .addTo(window.leadsLayer);
+    }
+    out.innerHTML = '<b style="color:var(--accent)">' + d.count + ' lead' + (d.count === 1 ? '' : 's') +
+      '</b> <span class="muted">within ' + r + ' mi, &plusmn;' + w + ' days of ' +
+      esc(String(ref.date_event).slice(0, 10)) + '.</span>' +
+      '<div class="caselist" style="max-height:260px;border-top:none">' +
+      d.candidates.slice(0, 40).map(c => {
+        const nm = [c.first_name, c.last_name].filter(Boolean).join(" ") || "(unnamed)";
+        return '<div class="lead-row"><span class="ld">' + c.distance_mi + ' mi<br>&Delta;' + c.date_delta_days + 'd</span>' +
+          '<span class="lx">' + typeChip(c.case_type) + ' <b>' + esc(nm) + '</b><br><span class="muted">' +
+          esc(c.source_case_id) + ' · ' + esc(c.date_event) + ' · ' +
+          esc([c.city, c.state].filter(Boolean).join(", ")) + '</span></span>' +
+          '<a href="#" onclick="openCasePanel(\'' + esc(c.source_case_id) + '\');return false;">open &rarr;</a></div>';
+      }).join("") + '</div>' +
+      (d.count > 40 ? '<div class="muted" style="margin-top:4px">+' + (d.count - 40) + ' more shown on map</div>' : '');
+    map.fitBounds(circle.getBounds().pad(0.15));
+  } catch (e) {
+    out.innerHTML = '<span class="muted">Lead search failed: ' + esc(e.message) + '</span>';
+  }
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeCasePanel(); closeModal("statsmodal"); closeModal("aboutmodal"); }
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault(); document.getElementById("search").focus();
+  }
+});
+function kv(rows) {
+  const t = rows.filter(r => r[1] != null && r[1] !== "")
+    .map(r => '<tr><td class="k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join("");
+  return t ? '<table>' + t + '</table>' : "";
+}
+function linkChipsHTML(r) {
+  if (!r.links || !r.links.length) return "";
+  const chips = r.links.map(l => {
+    const o = l.other || {};
+    const nm = [o.first_name, o.last_name].filter(Boolean).join(" ") || l.other_id;
+    const src = o.case_type === "charley" ? "Charley Project" : "NamUs";
+    return '<button class="chip" title="' + esc(l.reasons) + ' (score ' + l.score + ')"' +
+      ' onclick="openCasePanel(\'' + esc(l.other_id) + '\')">' + src + ': ' + esc(nm) + ' &rarr;</button>';
+  }).join("");
+  return '<div class="linkchips"><b>Same person also documented as:</b>' + chips + '</div>';
+}
+function dupeChipsHTML(r) {
+  if (!r.dupes || !r.dupes.length) return "";
+  const chips = r.dupes.map(d => {
+    const o = d.other || {};
+    const nm = [o.first_name, o.last_name].filter(Boolean).join(" ") || d.other_id;
+    return '<button class="chip dupe" title="' + esc(d.reasons) + ' (match score ' + d.score + ')"' +
+      ' onclick="openCasePanel(\'' + esc(d.other_id) + '\')">' + esc(nm) + ' &middot; ' + esc(d.other_id) + ' &rarr;</button>';
+  }).join("");
+  return '<div class="linkchips"><b>&#9888; Possible duplicate filing &mdash; compare both case files:</b>' + chips + '</div>';
+}
+function seriesNoteHTML(r) {
+  const s = r.series;
+  if (!s || !s.members || s.members.length < 2) return "";
+  const chips = s.members.slice(0, 14).map(m =>
+    '<button class="chip" style="border-color:#c4b5fd;color:#5b21b6" title="' + esc(m.date || "") + '"' +
+    ' onclick="openCasePanel(\'' + esc(m.id) + '\')">' + esc(m.date || m.id) + '</button>').join("");
+  const more = s.members.length > 14 ? ' <span class="muted">+' + (s.members.length - 14) + ' more</span>' : "";
+  // subgroup members by discovery date — filings sharing one date are
+  // usually items from a SINGLE find (e.g. nine teeth logged separately)
+  const byDate = {};
+  for (const m of s.members) { const d = m.date || "?"; (byDate[d] = byDate[d] || []).push(m); }
+  const multi = Object.entries(byDate).filter(([d, v]) => v.length > 1);
+  const subLine = multi.length
+    ? '<div class="muted" style="font-size:11.5px;margin:2px 0 4px">Single-find clusters: ' +
+      multi.map(([d, v]) => esc(d) + ' (' + v.length + ')').join(', ') +
+      ' &mdash; items from one recovery, logged separately because remains cannot be assumed to be one person without DNA.</div>'
+    : "";
+  // registration lag: when NamUs entries were filed years after the find
+  const created = s.members.map(m => m.created).filter(Boolean).sort();
+  let regLine = "";
+  if (created.length) {
+    const findYear = parseInt(String(s.first_date || "").slice(0, 4), 10);
+    const regYear = parseInt(created[0].slice(0, 4), 10);
+    const lag = regYear - findYear;
+    if (findYear && regYear && lag >= 1) {
+      regLine = '<div class="muted" style="font-size:11.5px;margin:2px 0 4px">Registered in NamUs ' +
+        esc(created[0]) + (created[created.length - 1] !== created[0] ? ' &ndash; ' + esc(created[created.length - 1]) : '') +
+        ' &mdash; up to ' + lag + ' year' + (lag === 1 ? '' : 's') + ' after these finds. Agencies often publish old cases in bulk years later.</div>';
+    }
+  }
+  return '<div class="linkchips" style="border-left:3px solid #7c3aed">' +
+    '<b>&#128279; Related filings &mdash; ' + s.n + ' cases in ' + esc(s.county || "this county") +
+    ' (' + esc(String(s.first_date || "?").slice(0, 4)) + '&ndash;' + esc(String(s.last_date || "?").slice(0, 4)) + '):</b>' +
+    '<div class="muted" style="font-size:11.5px;margin:2px 0 4px">Same location and similar find descriptions &mdash; likely separate items or findings catalogued together, not separate people. Click a date to compare.</div>' +
+    subLine + regLine +
+    chips + more + '</div>';
+}
+function matchCardHTML(m) {
+  const s = m.score;
+  const t = s >= 90 ? ["#0c8a5b", "very likely"]
+          : s >= 70 ? ["#b7791f", "possible"] : ["#64748b", "weak"];
+  const np = namusParts(m.up_source_case_id);
+  const upLink = np ? '<a href="https://www.namus.gov/' + np.mod + '/Case#/' + np.num + '" target="_blank" rel="noopener">NamUs case file ↗</a>' : "";
+  return '<div class="match-card">' +
+    '<div class="m-top"><span class="m-score" style="background:' + t[0] + '">' + s + ' · ' + t[1] + '</span>' +
+    '<b>' + esc(m.up_source_case_id) + '</b>' +
+    '<span class="muted">' + esc([m.date_event, m.county, m.state].filter(Boolean).join(" · ")) + '</span></div>' +
+    '<div class="m-why">' + esc(m.reasons) + '</div>' +
+    (m.narrative ? '<div class="m-narr">' + esc(m.narrative) + '</div>' : "") +
+    '<div class="m-links">' +
+    '<a href="#" onclick="openCasePanel(\'' + esc(m.up_source_case_id) + '\');return false;">Open NamUs case &rarr;</a>' +
+    upLink + '</div></div>';
+}
+function namusGallery(raw, sid) {
+  const imgs = (raw.images || []).filter(i => i.isPublic && i.files && i.files.thumbnail);
+  if (!imgs.length) return "";
+  const np = namusParts(sid);
+  let html = '<h3>Photos (' + imgs.length + ')</h3><div class="photogrid">';
+  for (const im of imgs) {
+    const id = im.id != null ? im.id : "";
+    const orig = np ? 'https://www.namus.gov/api/CaseSets/NamUs/' + np.mod + '/Cases/' + np.num + '/Images/' + id + '/Original' : "";
+    html += '<img loading="lazy" src="/api/namus-image?id=' + encodeURIComponent(sid) + '&img=' + id + '"' +
+      ' onerror="this.style.display=\'none\'" title="open original on NamUs"' +
+      (orig ? ' onclick="window.open(\'' + orig + '\',\'_blank\')"' : '') + '>';
+  }
+  return html + '</div>';
+}
+function doeGallery(raw, sid) {
+  const urls = (raw.images || []).map(i => i && i.url).filter(Boolean);
+  if (!urls.length) return "";
+  let html = '<h3>Photos (' + urls.length + ')</h3><div class="photogrid">';
+  urls.forEach((u, i) => {
+    html += '<img loading="lazy" src="/api/doe-image?id=' + encodeURIComponent(sid) + '&i=' + i + '"' +
+      ' onerror="this.style.display=\'none\'" alt="case photo ' + (i + 1) + '"' +
+      ' onclick="window.open(\'' + esc(u) + '\',\'_blank\')">';
+  });
+  return html + '</div>';
+}
+function charleyGallery(raw, sid) {
+  const photos = raw.photos || [];
+  if (!photos.length) return "";
+  let html = '<h3>Photos (' + photos.length + ')</h3><div class="photogrid">';
+  photos.forEach((p, i) => {
+    html += '<img loading="lazy" src="/api/charley-image?id=' + encodeURIComponent(sid) + '&i=' + i + '"' +
+      ' onerror="this.style.display=\'none\'" alt="case photo ' + (i + 1) + '"' +
+      ' onclick="window.open(\'' + esc(p) + '\',\'_blank\')">';
+  });
+  return html + '</div>';
+}
+function casePanelHTML(r) {
+  const c = r.case || {}, raw = r.raw || {}, h = r.homicide || {};
+  const np = namusParts(c.source_case_id);
+  const isHomicide = c.case_type === "homicide";
+  const name = [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(" ")
+             || (isHomicide ? "(unnamed victim)" : "(unnamed)");
+  let head = '<div class="cp-head"><button class="cp-close" onclick="closeCasePanel()" title="Close (Esc)">✕</button>' +
+    typeChip(c.case_type) +
+    '<h2 style="margin-top:6px">' + esc(name) + '</h2>' +
+    '<div class="cp-sub">' + esc(c.source_case_id || "") + (c.is_resolved ? " · resolved" : " · open") +
+    (c.photo_count ? " · " + c.photo_count + " photo" + (c.photo_count > 1 ? "s" : "") : "") + '</div></div>';
+  let body = linkChipsHTML(r) + dupeChipsHTML(r) + seriesNoteHTML(r);
+  if (isHomicide) {
+    body += '<h3>Incident</h3>' + kv([
+      ["Date", c.date_event], ["Sex", c.sex], ["Age", c.age_at_event],
+      ["Race/Ethnicity", c.ethnicity], ["County", h.county_label || c.county],
+      ["State", c.state], ["Agency", c.agency || h.agency], ["Metro", h.msa],
+    ]);
+    body += '<h3>Case details</h3>' + kv([
+      ["Weapon", h.weapon], ["Relationship", h.relationship], ["Situation", h.situation],
+      ["Offender sex", h.off_sex], ["Offender age", h.off_age], ["Offender race", h.off_race],
+      ["Status", c.is_resolved ? "Solved" : "Open"],
+    ]);
+    if (r.matches && r.matches.length) {
+      body += '<h3>Possible NamUs match' + (r.matches.length > 1 ? "es" : "") +
+        ' <span class="muted">— same victim documented twice?</span></h3>';
+      body += r.matches.map(matchCardHTML).join("");
+      body += '<div class="centroid-note" style="margin-top:6px">Automated cross-match (county + date + sex/age/ethnicity). Review the NamUs case file before treating as confirmed.</div>';
+    }
+    body += '<div class="centroid-note" style="margin-top:12px">FBI/MAP record — position is the county centroid; the source contains no name or street address.</div>';
+  } else if (c.case_type === "homicide_named") {
+    body += '<h3>Victim</h3>' + kv([
+      ["Name", [c.first_name, c.middle_name, c.last_name].filter(Boolean).join(" ")],
+      ["Age", c.age_at_event], ["Sex", c.sex], ["Race/Ethnicity", c.ethnicity],
+      ["Date reported", c.date_event],
+      ["City", c.city], ["State", c.state],
+      ["Disposition", raw.disposition],
+      ["Solved", c.is_resolved ? "Arrest made" : "No arrest (open / closed without arrest)"],
+    ]);
+    body += '<div class="centroid-note" style="margin-top:10px">Washington Post city homicide project — '
+      + 'named victims in 50 U.S. cities, 2007–2017. Point = reported incident location.</div>';
+  } else if (c.case_type === "charley") {
+    const det = raw.details || {};
+    body += '<h3>Identity</h3>' + kv([
+      ["Name", raw.name], ["Sex", c.sex], ["Race", c.ethnicity],
+      ["Age at disappearance", c.age_at_event],
+      ["Height / Weight", [fmtHeight(c.height_inches),
+        c.weight_lbs != null ? c.weight_lbs + " lbs" : null].filter(Boolean).join(", ")],
+      ["Classification", raw.classification],
+    ]);
+    body += '<h3>Last seen</h3>' + kv([
+      ["Date", c.date_event || c.date_event_raw],
+      ["Location", [c.city, c.state].filter(Boolean).join(", ")],
+      ["Agency", c.agency],
+    ]);
+    body += approxNote(c);
+    if (det["Clothing/Jewelry Description"]) body += '<h3>Clothing</h3><div>' + esc(det["Clothing/Jewelry Description"]) + '</div>';
+    if (det["Distinguishing Characteristics"]) body += '<h3>Distinguishing characteristics</h3><div>' + esc(det["Distinguishing Characteristics"]) + '</div>';
+    if (raw.narrative) body += '<h3>Details of disappearance</h3><div>' + esc(raw.narrative) + '</div>';
+    body += charleyGallery(raw, c.source_case_id);
+  } else if (raw.doenetwork) {
+    const f = raw.fields || {};
+    const unk = v => v && !/^(unknown|n\/a|none|not available)\s*\.?$/i.test(String(v).trim());
+    body += '<h3>Case</h3>' + kv([
+      ["Doe ID", f.id], ["Sex", f.sex], ["Race", f.race || f.minimized_race],
+      ["Estimated age", f.estimated_age], ["Height", f.height], ["Weight", f.weight],
+      ["Hair", unk(f.hair_color) ? f.hair_color : null], ["Eyes", unk(f.eye_color) ? f.eye_color : null],
+    ]);
+    body += '<h3>Discovery</h3>' + kv([
+      ["Date", unk(f.date_of_discovery) ? f.date_of_discovery : null],
+      ["Location", f.location_of_discovery],
+      ["State of remains", unk(f.state_of_remains) ? f.state_of_remains : null],
+      ["Cause of death", unk(f.cause_of_death) ? f.cause_of_death : null],
+      ["Estimated date of death", f.estimated_date_of_death],
+    ]);
+    const evid = [["DNA", f.dna], ["Dental", f.dentals], ["Fingerprints", f.fingerprints]]
+      .filter(([, v]) => unk(v)).map(([k, v]) => k + ": " + v);
+    if (evid.length) body += '<div class="centroid-note" style="margin-top:4px">Evidence — ' + evid.join(" · ") + '</div>';
+    const circ = f.circumstances_of_discovery && String(f.circumstances_of_discovery).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (circ && !/^unknown/i.test(circ)) body += '<h3>Circumstances of discovery</h3><div>' + esc(circ) + '</div>';
+    const cloth = f.clothing && String(f.clothing).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (cloth && !/^unknown/i.test(cloth)) body += '<h3>Clothing</h3><div>' + esc(cloth) + '</div>';
+    const marks = f.distinguishing_marks_and_features;
+    if (unk(marks)) body += '<h3>Distinguishing marks</h3><div>' + esc(String(marks).replace(/<[^>]+>/g, " ")) + '</div>';
+    const xr = [];
+    if (raw.namus_case_number) xr.push('<a href="https://www.namus.gov/UnidentifiedPersons/Case#/' + esc(raw.namus_case_number) + '" target="_blank" rel="noopener">NamUs UP#' + esc(raw.namus_case_number) + '</a>');
+    if (raw.ncic_case_number) xr.push("NCIC " + esc(raw.ncic_case_number));
+    if (raw.ncmec_case_number) xr.push("NCMEC " + esc(raw.ncmec_case_number));
+    if (xr.length) body += '<div class="centroid-note" style="margin-top:10px">Cross-references: ' + xr.join(" · ") + '</div>';
+    body += doeGallery(raw, c.source_case_id);
+    if (c.profile_url) body += '<div class="centroid-note" style="margin-top:8px">Source: <a href="' + esc(c.profile_url) + '" target="_blank" rel="noopener">Doe Network case file</a> — volunteer-maintained; verify before use.</div>';
+  } else {
+    const si = raw.subjectIdentification || {};
+    const circ = raw.circumstances || {};
+    const phys = raw.physicalDescription || {};
+    const ci = raw.caseIdentification || {};
+    const agencies = raw.investigatingAgencies || [];
+    const agNames = agencies.map(a => a && a.name).filter(Boolean);
+    const agContact = agencies.map(a => {
+      const ag = (a && a.selection && a.selection.agency) || {};
+      return [ag.phone, ag.websiteUrl].filter(Boolean).join(" · ");
+    }).filter(Boolean).join("<br>");
+    const clothing = (raw.clothingAndAccessoriesArticles || [])
+      .map(a => a && (a.name || (a.articleDescription && a.articleDescription.name))).filter(Boolean);
+    const feats = raw.physicalFeatureDescriptions || [];
+    const docs = raw.documents || [];
+    body += '<h3>Identity</h3>' + kv([
+      ["Name", [si.firstName, si.middleName, si.lastName].filter(Boolean).join(" ")],
+      ["Sex", c.sex], ["Ethnicity", c.ethnicity],
+      ["Age at event", c.age_at_event != null ? c.age_at_event
+              : (si.computedMissingMinAge != null ? si.computedMissingMinAge + "–" + si.computedMissingMaxAge : null)],
+      ["Age today", si.currentMinAge != null ? (si.currentMinAge === si.currentMaxAge ? si.currentMinAge : si.currentMinAge + "–" + si.currentMaxAge) : null],
+      ["Height", fmtHeight(c.height_inches)], ["Weight", c.weight_lbs != null ? c.weight_lbs + " lbs" : null],
+      ["Hair", (phys.hairColor && phys.hairColor.name) || c.hair_color],
+      ["Eyes", (phys.leftEyeColor && phys.leftEyeColor.name) || c.eye_color],
+      ["Case number", ci.caseNumber],
+    ]);
+    const dkind = { last_seen: "Last seen", found: "Found", death: "Date of death" }[c.date_event_kind] || "Date";
+    body += '<h3>' + esc(dkind) + '</h3>' + kv([
+      ["Date", c.date_event || c.date_event_raw],
+      ["Location", [c.city, c.county, c.state].filter(Boolean).join(", ")],
+      ["Address area", c.location_text],
+      ["Agencies", agNames.join("; ") || c.agency],
+      ["Case registered", c.case_created ? esc(String(c.case_created).slice(0, 10)) : null],
+    ]);
+    body += approxNote(c);
+    if (c.case_created && c.date_event) {
+      const gapY = parseInt(String(c.case_created).slice(0, 4), 10) -
+                   parseInt(String(c.date_event).slice(0, 4), 10);
+      if (gapY >= 1) body += '<div class="centroid-note">Registered in the database ' +
+        esc(String(c.case_created).slice(0, 10)) + ' &mdash; ' + gapY + ' year' + (gapY > 1 ? 's' : '') +
+        ' after this date. Delayed or bulk publication by agencies is common; the case may have been open long before it appeared here.</div>';
+    }
+    if (agContact) body += '<div class="centroid-note" style="margin-top:4px">Agency contact: ' + agContact + '</div>';
+    const narr = circ.circumstancesOfDisappearance || circ.circumstancesOfRecovery
+              || circ.circumstancesOfDeath || c.narrative;
+    if (narr) body += '<h3>Circumstances</h3><div>' + esc(narr) + '</div>';
+    if (feats.length) {
+      body += '<h3>Distinguishing features</h3>' + feats.map(f => {
+        const nm = f.physicalFeature && f.physicalFeature.name;
+        return '<div>• <b>' + esc(nm || "Feature") + ':</b> ' + esc(f.description || "") + '</div>';
+      }).join("");
+    }
+    if (clothing.length) body += '<h3>Clothing / items</h3><div>' + esc(clothing.join(", ")) + '</div>';
+    if (docs.length) body += '<h3>Documents</h3><div>' + docs.map(d => esc(d.name || d.title || "document")).join("<br>") + '</div>';
+    body += namusGallery(raw, c.source_case_id);
+  }
+  if (c.source_case_id && !isHomicide) {
+    body += '<h3>&#129517; Lead finder <span class="muted">— connect the dots</span></h3>' +
+      '<div class="leadsbox">' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+      '<select id="lead-r" class="leadsel" title="Search radius (miles)">' +
+        '<option value="50">50 mi</option><option value="150" selected>150 mi</option>' +
+        '<option value="300">300 mi</option><option value="500">500 mi</option></select>' +
+      '<select id="lead-w" class="leadsel" title="Date window around this case\u2019s event date">' +
+        '<option value="90">&plusmn;90 days</option><option value="365" selected>&plusmn;1 year</option>' +
+        '<option value="730">&plusmn;2 years</option><option value="1825">&plusmn;5 years</option></select>' +
+      '<button class="btn" onclick="runLeads(\'' + esc(c.source_case_id) + '\')">Search</button>' +
+      '</div>' +
+      '<div id="lead-out" style="font-size:12px;margin-top:7px"><span class="muted">Looks for counterpart cases near this case\u2019s date &amp; place '
+      + '(missing &harr; unidentified, homicide &harr; missing). Hypotheses only — verify against case files.</span></div></div>';
+  }
+  let links = '<div class="cp-links">';
+  if (np) {
+    links += '<a href="https://www.namus.gov/' + np.mod + '/Case#/' + np.num + '" target="_blank" rel="noopener">NamUs case file ↗</a>';
+    links += '<a href="https://www.namus.gov/api/CaseSets/NamUs/' + np.mod + '/Cases/' + np.num + '" target="_blank" rel="noopener">Raw JSON ↗</a>';
+  } else if (c.profile_url) {
+    links += '<a href="' + esc(c.profile_url) + '" target="_blank" rel="noopener">Charley Project case file ↗</a>';
+  }
+  links += '<a href="#" onclick="closeCasePanel();return false;">Close</a></div>';
+  return head + '<div class="cp-body">' + body + links + '</div>';
+}
+
+// --- name search --------------------------------------------------------------------
+const searchInput = document.getElementById("search");
+const searchResults = document.getElementById("searchresults");
+let searchTimer = null;
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const q = searchInput.value.trim();
+  if (q.length < 2) { searchResults.style.display = "none"; return; }
+  searchTimer = setTimeout(async () => {
+    try {
+      const r = await fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.json());
+      if (!r.results.length) {
+        searchResults.innerHTML = '<div class="sr"><span class="sub">No matches for “' + esc(q) + '”</span></div>';
+      } else {
+        searchResults.innerHTML = r.results.map(x => {
+          const nm = [x.first_name, x.middle_name, x.last_name].filter(Boolean).join(" ")
+            || (x.case_type === "unidentified" || x.case_type === "unclaimed"
+                ? "(unnamed)" : x.source_case_id);
+          const sub = [x.date_event, [x.city || x.county, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+          const tag = x.match === "text"
+            ? ' <span class="muted" style="font-size:10px">· in description</span>' : "";
+          return '<div class="sr" data-sid="' + esc(x.source_case_id) + '"' +
+            ' data-type="' + esc(x.case_type) + '"' +
+            ' data-lat="' + (x.lat != null ? x.lat : "") + '" data-lon="' + (x.lon != null ? x.lon : "") + '">' +
+            typeChip(x.case_type) +
+            '<span><span class="nm">' + esc(nm) + '</span>' + tag + '<br><span class="sub">' + esc(sub) + '</span></span></div>';
+        }).join("");
+        searchResults.querySelectorAll(".sr").forEach(el => {
+          el.addEventListener("click", () => openSearchResult(el));
+        });
+      }
+      searchResults.style.display = "block";
+    } catch (e) { /* ignore */ }
+  }, 250);
+});
+function openSearchResult(el) {
+  searchResults.style.display = "none";
+  searchInput.value = "";
+  // If this person's layer is currently filtered out, turn it back on
+  // so their bubble actually appears on the map.
+  const enabled = ensureLayer(LAYER_FOR_TYPE[el.dataset.type], true);
+  const lat = parseFloat(el.dataset.lat), lon = parseFloat(el.dataset.lon);
+  if (!isNaN(lat) && !isNaN(lon)) {
+    showSearchPing(lat, lon);
+    map.flyTo([lat, lon], 10, { duration: 0.8 });   // moveend -> fetchVisible
+  } else if (enabled) {
+    fetchVisible();
+  }
+  openCasePanel(el.dataset.sid);
+}
+// Keyboard navigation: ↓/↑ move, Enter opens, Esc closes
+searchInput.addEventListener("keydown", e => {
+  if (searchResults.style.display === "none") return;
+  const items = [...searchResults.querySelectorAll(".sr[data-sid]")];
+  if (!items.length) return;
+  let i = items.findIndex(el => el.classList.contains("sel"));
+  if (e.key === "ArrowDown") { e.preventDefault(); i = (i + 1) % items.length; }
+  else if (e.key === "ArrowUp") { e.preventDefault(); i = (i - 1 + items.length) % items.length; }
+  else if (e.key === "Enter") { e.preventDefault(); openSearchResult(items[i < 0 ? 0 : i]); return; }
+  else if (e.key === "Escape") { searchResults.style.display = "none"; return; }
+  else return;
+  items.forEach(el => el.classList.remove("sel"));
+  items[i].classList.add("sel");
+  items[i].scrollIntoView({ block: "nearest" });
+});
+document.addEventListener("click", e => {
+  if (!document.getElementById("searchwrap").contains(e.target))
+    searchResults.style.display = "none";
+});
+</script>
+<script>
+// --- county-aggregate markers --------------------------------------------------------
+function countyMarker(c, key) {
+  const m = L.circleMarker([c.lat, c.lon], {
+    radius: Math.min(26, 4 + Math.sqrt(c.count) * 0.55),
+    color: "#fff", weight: 1.2, opacity: 0.85,
+    fillColor: LAYERS[key].color, fillOpacity: 0.45,
+  });
+  m.bindTooltip('<b>' + esc(c.county) + '</b><br>' + c.count.toLocaleString() + ' cases', { sticky: true });
+  m.bindPopup(countyPopupHTML(c, key));
+  return m;
+}
+function countyPopupHTML(c, key) {
+  const cfg = LAYERS[key];
+  let html = '<div class="pop-type" style="color:' + cfg.color + '">' + cfg.label + '</div>';
+  html += '<div class="pop-name">' + esc(c.county) + '</div>';
+  html += '<div class="pop-grid">' +
+    '<span class="k">Cases</span><span><b>' + c.count.toLocaleString() + '</b>' +
+    (key === "homicide_all" ? ' <span class="muted">(' + c.unsolved.toLocaleString() + ' unsolved · ' + c.solved.toLocaleString() + ' solved)</span>' : "") + '</span>' +
+    '<span class="k">Unsolved</span><span>' + (c.count ? Math.round(100 * c.unsolved / c.count) : 0) + '%</span>' +
+    '<span class="k">Years</span><span>' + (c.first_date || "?").slice(0, 4) + '–' + (c.last_date || "?").slice(0, 4) + '</span></div>';
+  html += '<div class="pop-links">' +
+    '<a href="#" onclick="showCountyStats(\'' + encodeURIComponent(c.county) + '\',\'' + key + '\',' + c.lat + ',' + c.lon + ');return false;">&#128202; County breakdown</a>' +
+    ' &nbsp;·&nbsp; ' +
+    '<a href="#" onclick="showCountyCases(\'' + encodeURIComponent(c.county) + '\',\'' + key + '\',' + c.lat + ',' + c.lon + ');return false;">Recent cases &darr;</a></div>';
+  html += '<div class="centroid-note">County aggregate — no street addresses in source. Circle size &prop; case count.</div>';
+  return html;
+}
+async function showCountyStats(countyEnc, key, lat, lon) {
+  const county = decodeURIComponent(countyEnc);
+  let html = '<div class="pop-type">' + LAYERS[key].label + ' — ' + esc(county) + '</div>';
+  try {
+    let url = '/api/county-stats?layer=' + encodeURIComponent(key) + '&county=' + encodeURIComponent(county);
+    if (timelineActive()) url += '&year_from=' + TL.from + '&year_to=' + TL.to;
+    const s = await fetch(url)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const pct = n => s.total ? Math.round(100 * n / s.total) + "%" : "";
+    const list = (pairs, label) => {
+      const t = (pairs || []).filter(p => p[0]).slice(0, 5).map(p => {
+        const w = s.total ? Math.min(100, Math.round(100 * p[1] / s.total)) : 0;
+        return '<div class="bar-row"><span class="bl" title="' + esc(p[0]) + '">' + esc(p[0]) + '</span>' +
+          '<span class="bt"><span class="bf" style="width:' + w + '%;background:' + LAYERS[key].color + '55"></span></span>' +
+          '<span class="bv">' + p[1].toLocaleString() + ' <span class="muted">' + pct(p[1]) + '</span></span></div>';
+      }).join("");
+      return t ? '<h4 style="margin:10px 0 3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint)">' + label + '</h4>' + t : "";
+    };
+    html += '<div class="caselist" style="max-height:330px;border-top:none">';
+    html += '<b>' + s.total.toLocaleString() + '</b> cases · <b>' + s.unsolved.toLocaleString() + '</b> unsolved (' + pct(s.unsolved) + ')';
+    if (s.median_age != null) html += ' · median age <b>' + s.median_age + '</b>';
+    html += list(s.weapons, "Weapons");
+    html += list(s.relationships, "Relationship to victim");
+    html += list(s.victim_sex, "Victim sex");
+    html += list(s.offender_sex, "Offender sex (where known)");
+    html += list(s.situations, "Situation");
+    html += list(s.agencies, "Reporting agencies");
+    if (s.ucr && s.ucr.length) {
+      const yrs = s.ucr.slice(-15);
+      const mx = Math.max(...yrs.map(u => u.murders || 0), 1);
+      html += '<h4 style="margin:10px 0 3px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-faint)">FBI UCR — reported murders &amp; clearances</h4>';
+      if (s.ucr_clearance != null)
+        html += '<div style="font-size:12px;color:var(--ink-soft);margin-bottom:3px">All-time clearance: <b>' + s.ucr_clearance + '%</b> (' + s.ucr[0].y + '–' + s.ucr[s.ucr.length - 1].y + ')</div>';
+      html += yrs.map(u => {
+        const w = Math.round(100 * (u.murders || 0) / mx);
+        const cw = u.murders ? Math.round(100 * (u.cleared || 0) / u.murders) : 0;
+        return '<div class="bar-row"><span class="bl">' + u.y + '</span>' +
+          '<span class="bt"><span class="bf" style="width:' + w + '%;background:#8c1d1d55"></span>' +
+          '<span class="bf" style="width:' + Math.round(w * cw / 100) + '%;background:#0c8a5b99"></span></span>' +
+          '<span class="bv">' + (u.murders || 0) + ' <span class="muted">' + cw + '%</span></span></div>';
+      }).join("");
+    }
+    html += '</div>';
+  } catch (e) { html += '<div class="muted">Load failed: ' + esc(e.message) + '</div>'; }
+  L.popup({ maxWidth: 400 }).setLatLng([lat, lon]).setContent(html).openOn(map);
+}
+async function showCountyCases(countyEnc, key, lat, lon) {
+  const qs = new URLSearchParams({ layer: key, county: decodeURIComponent(countyEnc), limit: 15 });
+  if (timelineActive()) { qs.set("year_from", TL.from); qs.set("year_to", TL.to); }
+  let html = '<div class="pop-type">' + LAYERS[key].label + ' — ' + esc(decodeURIComponent(countyEnc)) + '</div>' +
+    '<div class="muted" style="font-size:11.5px;margin-bottom:2px">15 most recent</div>';
+  try {
+    const r = await fetch('/api/points?' + qs).then(r => r.json());
+    if (!r.features.length) {
+      html += '<div class="muted">No cases returned.</div>';
+    } else {
+      html += '<div class="caselist">' + r.features.map(f => {
+        const p = f.properties;
+        const shortW = p.weapon ? String(p.weapon).split(" - ")[0]
+          .replace(/^Firearm, type not stated$/, "Firearm").replace(/^Handgun.*$/, "Handgun") : null;
+        const rel = p.relationship && p.relationship !== "Relationship not determined" ? p.relationship : null;
+        const chips = [p.age_at_event != null ? "age " + p.age_at_event : null, p.sex, shortW, rel]
+          .filter(Boolean).map(t => '<span class="muted">' + esc(t) + '</span>').join(" · ");
+        const det = p.source_case_id
+          ? '<a href="#" onclick="openCasePanel(\'' + esc(p.source_case_id) + '\');return false;">details &rarr;</a>' : "";
+        return '<div class="row"><span class="d">' + esc(p.date_event || "?") + '</span>' +
+          '<span class="x">' + chips + '</span>' + det + '</div>';
+      }).join("") + '</div>';
+    }
+  } catch (e) { html += '<div class="muted">Load failed: ' + esc(e.message) + '</div>'; }
+  L.popup({ maxWidth: 380 }).setLatLng([lat, lon]).setContent(html).openOn(map);
+}
+function seriesMarker(f, count, key) {
+  const p = f.properties;
+  const icon = L.divIcon({ className: "series-badge",
+    html: '<div class="sb-inner">&#128279;' + count + '</div>',
+    iconSize: [34, 34], iconAnchor: [17, 17] });
+  const m = L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { icon });
+  const yrs = p.series_first && p.series_last
+    ? String(p.series_first).slice(0, 4) + "\u2013" + String(p.series_last).slice(0, 4) : "\u2014";
+  m.bindPopup('<div class="pop-type" style="color:#7c3aed">RELATED FILINGS</div>' +
+    '<div class="pop-name">&#128279; ' + count + ' linked case' + (count > 1 ? "s" : "") + '</div>' +
+    '<div class="pop-grid"><span class="k">County</span><span>' + esc(p.series_county || "\u2014") + '</span>' +
+    '<span class="k">Years</span><span>' + esc(yrs) + '</span></div>' +
+    '<div class="centroid-note" style="border-left:3px solid #7c3aed">Separate catalogued items from the same find(s) &mdash; not separate people.</div>' +
+    '<div class="pop pop-links"><a href="#" onclick="openCasePanel(\'' + esc(p.source_case_id) + '\');return false;">Open case panel (full member list) &rarr;</a></div>');
+  return m;
+}
+function markerFor(feature, key) {
+  const m = L.circleMarker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {
+    radius: 6, color: "#fff", weight: 1.7,
+    fillColor: LAYERS[key].color, fillOpacity: 0.95,
+    className: "mp-dot",
+  });
+  m.bindPopup(popupHTML(feature.properties, key));
+  return m;
+}
+// Pulsing marker showing exactly where a search result is (works even when
+// the person's layer would otherwise be filtered out).
+let pingMarker = null;
+function showSearchPing(lat, lon) {
+  if (pingMarker) map.removeLayer(pingMarker);
+  pingMarker = L.marker([lat, lon], {
+    zIndexOffset: 1200, interactive: false,
+    icon: L.divIcon({ className: "", iconSize: [26, 26], iconAnchor: [13, 13],
+      html: '<div class="search-ping"><div class="ring"></div><div class="core"></div></div>' }),
+  }).addTo(map);
+}
+
+// --- timeline (year filter for homicide layers) --------------------------------------
+const TL = { from: 1976, to: 2025, playing: false, timer: null };
+const tlFrom = document.getElementById("tl-from"), tlTo = document.getElementById("tl-to");
+const tlFromL = document.getElementById("tl-from-l"), tlToL = document.getElementById("tl-to-l");
+const tlN = document.getElementById("tl-n"), tlPlay = document.getElementById("tl-play");
+function tlSync() {
+  if (+tlFrom.value > +tlTo.value) tlFrom.value = tlTo.value;
+  TL.from = +tlFrom.value; TL.to = +tlTo.value;
+  tlFromL.textContent = TL.from; tlToL.textContent = TL.to;
+  const vis = homicideKeysActive();
+  document.getElementById("timeline").style.display = vis ? "flex" : "none";
+  if (!vis) tlN.textContent = "";
+}
+let tlDebounce = null;
+function tlChanged() {
+  tlSync();
+  clearTimeout(tlDebounce);
+  tlDebounce = setTimeout(() => { persistState(); fetchVisible(); }, 250);
+}
+tlFrom.addEventListener("input", tlChanged);
+tlTo.addEventListener("input", tlChanged);
+document.getElementById("tl-reset").addEventListener("click", () => {
+  tlStop(); tlFrom.value = 1976; tlTo.value = 2025; tlChanged();
+});
+function tlStop() {
+  TL.playing = false; clearInterval(TL.timer);
+  tlPlay.innerHTML = "&#9654; Play";
+}
+tlPlay.addEventListener("click", () => {
+  if (TL.playing) { tlStop(); return; }
+  TL.playing = true;
+  tlPlay.innerHTML = "&#10074;&#10074; Pause";
+  // Start state: at full range, restart the sweep from 1976 (window opens
+  // empty and grows a year at a time). Mid-range, continue from current To.
+  if (TL.to >= 2025) {
+    TL.from = +tlFrom.value; TL.to = TL.from;
+    tlTo.value = TL.to; tlToL.textContent = TL.to;
+  } else if (TL.to <= TL.from) {
+    TL.to = TL.from; tlTo.value = TL.to; tlToL.textContent = TL.to;
+  }
+  fetchVisible({ homicideOnly: true });
+  TL.timer = setInterval(() => {
+    if (TL.to >= 2025) { tlStop(); return; }
+    TL.to += 1; tlTo.value = TL.to; tlToL.textContent = TL.to;
+    fetchVisible({ homicideOnly: true });
+  }, 420);
+});
+tlSync();
+
+// --- viewport fetching ------------------------------------------------------------------
+let reqSeq = 0;
+async function fetchVisible(opts) {
+  const myReq = ++reqSeq;
+  // During timeline playback only homicide layers change; refreshing the
+  // (unchanged) point layers every tick would be wasteful.
+  const homicideOnly = !!(opts && opts.homicideOnly);
+  if (!homicideOnly) document.getElementById("loading").style.display = "block";
+  const b = map.getBounds();
+  const base = new URLSearchParams({
+    west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth(),
+    limit: 3000, _t: Date.now(),
+  });
+  const truncated = [];
+  const errors = [];
+  const keys = homicideOnly
+    ? [...active].filter(k => HOMICIDE_KEYS.includes(k))
+    : [...active];
+  await Promise.all(keys.map(async key => {
+    groups[key].clearLayers();
+    const qs = new URLSearchParams(base);
+    qs.set("layer", key);
+    // The year window filters homicide layers only — missing-person layers
+    // keep their full date range.
+    if (timelineActive() && HOMICIDE_KEYS.includes(key)) {
+      qs.set("year_from", TL.from);
+      qs.set("year_to", TL.to);
+    }
+    try {
+      if (LAYERS[key].mode === "county") {
+        const r = await fetch('/api/counties?' + qs).then(r => {
+          if (!r.ok) throw new Error(r.status); return r.json();
+        });
+        if (myReq !== reqSeq) return;
+        if (!r.counties) throw new Error("bad response");
+        viewportData[key] = r.counties;
+        if (key === "homicide_unsolved" && timelineActive()) {
+          const tot = r.counties.reduce((a, c) => a + c.count, 0);
+          tlN.textContent = tot.toLocaleString() + " cases in window";
+        }
+        for (const c of r.counties) groups[key].addLayer(countyMarker(c, key));
+      } else {
+        const r = await fetch('/api/points?' + qs).then(r => {
+          if (!r.ok) throw new Error(r.status); return r.json();
+        });
+        if (myReq !== reqSeq) return;
+        if (!r.features) throw new Error("bad response");
+        viewportData[key] = r.features;
+        if (r.truncated) truncated.push(LAYERS[key].label);
+        const grp = document.getElementById("grpSeries").checked;
+        if (grp) {
+          const bySeries = new Map();
+          for (const f of r.features) {
+            const p = f.properties;
+            if (p.series_id && p.series_n > 1) {
+              const k = p.series_id + "@" + f.geometry.coordinates.join(",");
+              if (!bySeries.has(k)) bySeries.set(k, []);
+              bySeries.get(k).push(f);
+            } else {
+              groups[key].addLayer(markerFor(f, key));
+            }
+          }
+          for (const arr of bySeries.values())
+            groups[key].addLayer(seriesMarker(arr[0], arr.length, key));
+        } else {
+          for (const f of r.features) groups[key].addLayer(markerFor(f, key));
+        }
+      }
+    } catch (e) { errors.push(LAYERS[key].label + ": " + e.message); }
+  }));
+  if (myReq !== reqSeq) return;
+  if (!homicideOnly) {
+    document.getElementById("loading").style.display = "none";
+    updateInView();
+  }
+  const w = document.getElementById("warn");
+  if (errors.length) {
+    w.style.display = "block";
+    w.textContent = "⚠ Load errors — " + errors.join("; ");
+  } else if (truncated.length) {
+    w.style.display = "block";
+    w.textContent = "⚠ Showing max 3,000 newest per layer — zoom in for full coverage: " + truncated.join(", ");
+  } else { w.style.display = "none"; }
+}
+function updateInView() {
+  let pts = 0, cnts = 0;
+  for (const [k, data] of Object.entries(viewportData)) {
+    if (!active.has(k) || !data) continue;
+    if (Array.isArray(data)) pts += data.length;
+    else cnts += data.length;
+  }
+  const el = document.getElementById("inview");
+  if (!pts && !cnts) { el.textContent = ""; return; }
+  const bits = [];
+  if (pts) bits.push(pts.toLocaleString() + " individual cases");
+  if (cnts) bits.push(cnts.toLocaleString() + (cnts === 1 ? " county area" : " county areas"));
+  el.textContent = "In view: " + bits.join(" · ") +
+    (timelineActive() ? " (" + TL.from + "\u2013" + TL.to + ")" : "");
+}
+map.on("moveend", () => { updateHash(); fetchVisible(); });
+fetchVisible();
+
+// --- export current viewport --------------------------------------------------------------
+document.getElementById("exportbtn").addEventListener("click", () => {
+  const feats = [];
+  for (const [key, data] of Object.entries(viewportData)) {
+    if (!active.has(key) || !data) continue;
+    if (Array.isArray(data)) {
+      for (const f of data) feats.push({
+        type: "Feature", geometry: f.geometry,
+        properties: Object.assign({ _layer: key }, f.properties) });
+    } else {
+      for (const c of data) feats.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [c.lon, c.lat] },
+        properties: Object.assign({ _layer: key, county: c.county, cases: c.count,
+          unsolved: c.unsolved, solved: c.solved,
+          first_date: c.first_date, last_date: c.last_date },
+          timelineActive() ? { year_from: TL.from, year_to: TL.to } : {}),
+      });
+    }
+  }
+  if (!feats.length) { alert("Nothing loaded in the current viewport to export."); return; }
+  const blob = new Blob([JSON.stringify({ type: "FeatureCollection", features: feats }, null, 1)],
+    { type: "application/geo+json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cases-viewport-" + new Date().toISOString().slice(0, 10) + ".geojson";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+<script>
+// --- national stats dashboard ----------------------------------------------------------
+const SRC_LABELS = {
+  namus: "NamUs (missing / unidentified / unclaimed)",
+  charley: "Charley Project",
+  doe_network: "Doe Network (unidentified)",
+  washington_post: "Washington Post (named homicide victims)",
+  fbi_map: "FBI MAP / Murder Accountability Project",
+};
+async function openStats() {
+  openModal("statsmodal");
+  const el = document.getElementById("statsbody");
+  try {
+    const s = await fetch("/api/stats").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const fmt = n => n == null ? "—" : n.toLocaleString();
+    const L = s.layers;
+    let html = '<h2>National overview</h2>' +
+      '<div class="sm-sub">All figures from the local database — NamUs, Charley Project &amp; FBI/MAP (1976–2025).</div>' +
+      '<div class="statcards">' +
+      '<div class="statcard"><div class="v">' + fmt(L.homicide_all) + '</div><div class="l">Homicide records</div></div>' +
+      '<div class="statcard"><div class="v" style="color:var(--c-unsolved)">' + fmt(L.homicide_unsolved) + '</div><div class="l">Unsolved</div></div>' +
+      '<div class="statcard"><div class="v" style="color:#be185d">' + fmt(L.homicide_named) + '</div><div class="l">Named victims (WaPo)</div></div>' +
+      '<div class="statcard"><div class="v" style="color:#be185d">' + fmt(L.homicide_named_unsolved) + '</div><div class="l">WaPo no-arrest</div></div>' +
+      '<div class="statcard"><div class="v">' + fmt(L.missing + L.charley) + '</div><div class="l">Missing persons</div></div>' +
+      '<div class="statcard"><div class="v">' + fmt(L.unidentified) + '</div><div class="l">Unidentified</div></div>' +
+      '<div class="statcard"><div class="v">' + fmt(L.unclaimed) + '</div><div class="l">Unclaimed</div></div>' +
+      '<div class="statcard"><div class="v" style="color:var(--c-unident)">' + fmt(L.matched_map) + '</div><div class="l">Homicide↔NamUs links</div></div>' +
+      '<div class="statcard"><div class="v" style="color:var(--c-charley)">' + fmt(L.links) + '</div><div class="l">People cross-referenced</div></div>' +
+      '<div class="statcard"><div class="v" style="color:#b7791f">' + fmt(L.dupes) + '</div><div class="l">Possible duplicate filings</div></div>' +
+      '<div class="statcard"><div class="v" style="color:var(--c-unsolved)">' + fmt(L.unsolved_30plus) + '</div><div class="l">Unsolved 30+ years</div></div>' +
+      '</div>' +
+      '<div class="sm-cols"><div class="sm-sec">' +
+      '<h4>Unsolved homicides by year <span class="muted">(solid = unsolved, pale = all)</span></h4>' +
+      '<div class="years-chart" id="yc"></div>' +
+      '<h4 style="margin-top:16px">Weapons (unsolved)</h4><div id="weapons"></div>' +
+      '</div><div class="sm-sec">' +
+      '<h4>States with most unsolved cases</h4>' +
+      '<table class="sm-table"><tr><th>State</th><th class="n">Unsolved</th><th class="n">Clearance</th></tr>';
+    for (const st of s.top_states) {
+      html += '<tr><td>' + esc(st.state) + '</td><td class="n">' + fmt(st.unsolved) + '</td><td class="n muted">' + st.clearance + '%</td></tr>';
+    }
+    html += '</table><h4 style="margin-top:16px">Counties with most unsolved cases</h4><table class="sm-table">';
+    for (const c of s.top_counties) {
+      html += '<tr><td>' + esc(c.county) + '</td><td class="n">' + fmt(c.unsolved) + '</td></tr>';
+    }
+    const male = (s.sex.find(x => x.sex === "Male") || {}).n || 0;
+    const female = (s.sex.find(x => x.sex === "Female") || {}).n || 0;
+    const tot = male + female || 1;
+    html += '</table><h4 style="margin-top:16px">Unsolved victims</h4>' +
+      '<div class="bar-row"><span class="bl">Male</span><span class="bt"><span class="bf" style="width:' + Math.round(100*male/tot) + '%;background:#d92d2d88"></span></span><span class="bv">' + fmt(male) + '</span></div>' +
+      '<div class="bar-row"><span class="bl">Female</span><span class="bt"><span class="bf" style="width:' + Math.round(100*female/tot) + '%;background:#d92d2d88"></span></span><span class="bv">' + fmt(female) + '</span></div>' +
+      '<div class="bar-row"><span class="bl">Median age</span><span class="bv" style="width:auto">' + (s.median_age != null ? s.median_age : "—") + '</span></div>' +
+      (s.sources ? '<h4 style="margin-top:16px">Records by source</h4><table class="sm-table">' +
+        Object.entries(s.sources).map(([k, v]) => '<tr><td>' + esc(SRC_LABELS[k] || k) + '</td><td class="n">' + fmt(v) + '</td></tr>').join("") + '</table>' : "") +
+      (s.doe_evidence && s.doe_evidence.n ? '<h4 style="margin-top:16px">Doe Network evidence <span class="muted">(' + fmt(s.doe_evidence.n) + ' case files)</span></h4>' +
+        [["DNA available", "dna"], ["Dental records", "dental"], ["Fingerprints", "prints"], ["Case photo", "photos"], ["NamUs cross-ref", "xref"]].map(pair => {
+          const v = s.doe_evidence[pair[1]], pct = Math.round(100 * v / s.doe_evidence.n);
+          return '<div class="bar-row"><span class="bl">' + pair[0] + '</span><span class="bt"><span class="bf" style="width:' + pct + '%;background:#7c3aed88"></span></span><span class="bv">' + pct + '%</span></div>';
+        }).join("") : "") +
+      (s.oldest_unsolved && s.oldest_unsolved.length ?
+        '<h4 style="margin-top:16px">Longest-open unsolved homicides</h4>' +
+        '<table class="sm-table">' + s.oldest_unsolved.map(o =>
+          '<tr><td><b>' + esc((o.date || "?").slice(0, 4)) + '</b></td>' +
+          '<td>' + esc(o.county || "?") + '</td>' +
+          '<td class="n muted">' + esc([o.sex, o.age != null ? "age " + o.age : null].filter(Boolean).join(" · ")) + '</td></tr>'
+        ).join("") + '</table>' : "") +
+      '</div></div>';
+    el.innerHTML = html;
+    const yc = document.getElementById("yc");
+    const maxN = Math.max(...s.years.map(y => y.n), 1);
+    yc.innerHTML = s.years.map(y => {
+      const hAll = Math.max(3, Math.round(90 * y.n / maxN));
+      const hUn = Math.max(2, Math.round(90 * y.unsolved / maxN));
+      return '<div class="ycol" title="' + y.y + ': ' + y.n.toLocaleString() + ' total, ' + y.unsolved.toLocaleString() + ' unsolved">' +
+        '<div class="yall" style="height:' + hAll + 'px"><div class="yun" style="height:' + hUn + 'px"></div></div>' +
+        '<div class="ylab">' + y.y.slice(2, 4) + '</div></div>';
+    }).join("");
+    const wmax = Math.max(...s.weapons.map(w => w.n), 1);
+    document.getElementById("weapons").innerHTML = s.weapons.map(w => {
+      const lbl = String(w.w).split(" - ")[0].replace(/^Firearm, type not stated$/, "Firearm, type unstated");
+      return '<div class="bar-row"><span class="bl" title="' + esc(w.w) + '">' + esc(lbl) + '</span>' +
+        '<span class="bt"><span class="bf" style="width:' + Math.round(100*w.n/wmax) + '%;background:#d92d2d88"></span></span>' +
+        '<span class="bv">' + fmt(w.n) + '</span></div>';
+    }).join("");
+  } catch (e) {
+    el.innerHTML = '<div style="color:#888;padding:40px;text-align:center">Stats load failed: ' + esc(e.message) + '</div>';
+  }
+}
+</script>
+<script>
+// --- data health / provenance ---------------------------------------------------
+// Set this once the repo is published (e.g. "https://github.com/you/coldtrail-atlas")
+// and a ★ GitHub button appears in the Layers panel.
+const REPO_URL = "";
+if (REPO_URL) {
+  const gb = document.createElement("a");
+  gb.className = "btn"; gb.href = REPO_URL; gb.target = "_blank"; gb.rel = "noopener";
+  gb.innerHTML = "&#9733; GitHub"; gb.title = "Source code &amp; ingest scripts";
+  document.querySelector("#panel .p-head").appendChild(gb);
+}
+
+const healthBtn = document.getElementById("healthbtn");
+const healthBody = document.getElementById("healthbody");
+const healthDot = document.getElementById("healthdot");
+let healthData = null;
+const SRC_LABELS = { namus: "NamUs (MP / UP / UCP)", charley: "Charley Project",
+  doenetwork: "Doe Network", wapo: "Washington Post", map: "FBI MAP / UCR" };
+function _parseTs(iso) {
+  if (!iso) return NaN;
+  return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + "Z");
+}
+function fmtAge(iso) {
+  const t = _parseTs(iso);
+  if (isNaN(t)) return "?";
+  const h = (Date.now() - t) / 36e5;
+  if (h < 0) return "just now";
+  if (h < 1) return Math.max(1, Math.round(h * 60)) + "m ago";
+  if (h < 48) return Math.round(h) + "h ago";
+  return Math.round(h / 24) + "d ago";
+}
+function ageClass(iso) {
+  const t = _parseTs(iso);
+  if (isNaN(t)) return "stale";
+  const h = (Date.now() - t) / 36e5;
+  return h < 48 ? "ok" : h < 168 ? "warn" : "stale";
+}
+function bestFreshness(sources) {
+  let best = "stale";
+  for (const v of Object.values(sources || {})) {
+    const c = ageClass(v.last_fetched);
+    if (c === "ok") return "ok";
+    if (c === "warn") best = "warn";
+  }
+  return best;
+}
+function paintHealthDot(d) {
+  healthDot.className = "hdot " + bestFreshness(d.sources);
+  healthDot.style.display = "inline-block";
+}
+async function loadHealth() {
+  if (healthData) { healthBody.innerHTML = healthData; return; }
+  healthBody.innerHTML = '<span class="muted">Loading…</span>';
+  let d;
+  try {
+    d = await fetch('/api/provenance').then(r => r.json());
+  } catch (e) {
+    healthBody.innerHTML = '<span class="muted">Failed: ' + esc(e.message) + '</span>';
+    return;
+  }
+  paintHealthDot(d);
+  let html = "";
+  for (const [k, v] of Object.entries(d.sources || {})) {
+    html += '<div class="hrow" title="last fetched: ' + esc(v.last_fetched || "?") + '"><span>' +
+      esc(SRC_LABELS[k] || k) + '<span class="hdot ' + ageClass(v.last_fetched) +
+      '" style="margin-left:5px"></span></span>' +
+      '<span class="hv">' + (v.records || 0).toLocaleString() + ' · ' + fmtAge(v.last_fetched) + '</span></div>';
+  }
+  const ct = d.case_types || {};
+  const total = Object.values(ct).reduce((a, b) => a + b, 0);
+  html += '<div class="hrow" style="margin-top:4px"><span><b>Total case records</b></span>' +
+    '<span class="hv">' + total.toLocaleString() + '</span></div>';
+  html += '<div class="hrow"><span>Same-person links</span><span class="hv">' +
+    (d.person_links || 0).toLocaleString() + '</span></div>';
+  html += '<div class="hrow"><span>Homicide ↔ NamUs matches</span><span class="hv">' +
+    (d.case_matches || 0).toLocaleString() + '</span></div>';
+  html += '<div class="hrow"><span>Related-filing series</span><span class="hv">' +
+    (d.series_info || 0).toLocaleString() + ' (' + (d.case_series || 0).toLocaleString() + ' filings)</span></div>';
+  html += '<div class="hrow"><span>Database size</span><span class="hv">' +
+    ((d.db_bytes || 0) / 1073741824).toFixed(2) + ' GB</span></div>';
+  html += '<div class="hrow"><span>Last source update</span><span class="hv">' +
+    esc(fmtAge(d.last_modified)) + '</span></div>';
+  html += '<div class="muted" style="margin-top:6px;font-size:10.5px">Data lives outside this repo and is '
+    + 'rebuilt from public sources with the bundled ingest scripts (make bootstrap).</div>';
+  healthData = html;
+  healthBody.innerHTML = html;
+}
+healthBtn.addEventListener("click", () => {
+  const open = healthBody.style.display !== "none";
+  healthBody.style.display = open ? "none" : "block";
+  if (!open && !healthData) loadHealth();
+});
+// pre-warm the freshness dot shortly after load
+setTimeout(() => fetch('/api/provenance').then(r => r.json()).then(paintHealthDot).catch(() => {}), 2000);
+</script>
+</body>
+</html>

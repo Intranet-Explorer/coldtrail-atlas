@@ -1,0 +1,15 @@
+# ── Data is NEVER part of this repo ─────────────────────────────────────────
+# Everything bulky/rebuildable lives in data/ (see bootstrap.py & Makefile).
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Caches, logs, OS noise
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+nohup.out
