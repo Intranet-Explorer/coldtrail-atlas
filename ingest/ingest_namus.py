@@ -301,7 +301,7 @@ def ingest_state_partitioned(conn, module, run_id, delay, limit, workers=1):
                f"{grand_total - covered} cases lack a '{field}' value")
         print(f"  NOTE: {msg}")
         log(conn, run_id, module, "coverage", msg)
-    print(f"[{module}] DONE — {total_new} new cases")
+    print(f"[{module}] DONE: {total_new} new cases")
     return total_new
 
 
@@ -349,7 +349,7 @@ def ingest_id_scan(conn, module, run_id, delay, limit, upper_bound, workers):
     store.flush()
     cur = get_cursor(conn, module)
     log(conn, run_id, module, "done", f"new={total_new} scan_cursor={cur}")
-    print(f"[{module}] DONE — {total_new} new cases (cursor at {cur})")
+    print(f"[{module}] DONE: {total_new} new cases (cursor at {cur})")
     return total_new
 
 
@@ -397,7 +397,7 @@ def main():
         try:
             total += ingest_module(conn, module, run_id, args)
         except KeyboardInterrupt:
-            print("\nInterrupted — progress is saved, rerun to resume.")
+            print("\nInterrupted. Progress is saved, rerun to resume.")
             break
         except Exception as e:
             log(conn, run_id, module, "error", str(e))

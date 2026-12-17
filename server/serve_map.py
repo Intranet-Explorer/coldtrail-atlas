@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Map server for the Coldtrail Atlas — missing persons & unsolved cases.
+"""Map server for the Coldtrail Atlas (missing persons & unsolved cases).
 
 Stdlib only. Serves the web UI (web/index.html) plus a JSON API over SQLite.
 All data locations come from config.py (env-overridable via MP_DATA_DIR /
@@ -257,9 +257,9 @@ class Handler(BaseHTTPRequestHandler):
                              "coordinates": [r["lon"], r["lat"]]},
                 "properties": props,
             })
-        # Collapse same-person duplicates inside the viewport (e.g. one
-        # individual catalogued as both a NamUs UP case and a Doe Network
-        # file): secondaries get dup_of=<primary>, primaries carry dupes=[...].
+        # some people are filed in both systems (namus up + doe network).
+        # hide the extra pins so each person shows once. the keeper gets
+        # dupes=[...], the hidden ones get dup_of=<keeper>.
         ids = [f["properties"].get("source_case_id") for f in features]
         ids = [i for i in ids if i]
         byid = {f["properties"].get("source_case_id"): f for f in features}
@@ -550,8 +550,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"", "image/jpeg")
 
     def _search(self, qs):
-        """Name + free-text search. Matches names, and — for cases without
-        names — narratives, cities, counties and address areas (e.g. searching
+        """Name + free-text search. Matches names, and for cases without
+        names: narratives, cities, counties and address areas (e.g. searching
         'hika bay' finds the Manitowoc teeth filings)."""
         q = (qs.get("q") or [""])[0].strip()
         if len(q) < 2:
@@ -922,7 +922,7 @@ def main():
     Handler.db_path = args.db
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Map server on http://{args.host}:{args.port}  (db: {args.db})")
-    print("Also try http://localhost:%d — or the machine's LAN IP from another device." % args.port)
+    print("Also try http://localhost:%d, or the machine's LAN IP from another device." % args.port)
     print("Ctrl-C to stop.")
     srv.serve_forever()
 

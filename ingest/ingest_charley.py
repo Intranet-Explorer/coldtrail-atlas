@@ -5,7 +5,7 @@ charleyproject.org: ~17k NAMED missing-person cases with photos, physical
 descriptions and full narratives (volunteer-maintained, est. 2003).
 
 Pipeline: WordPress sitemap -> case pages -> parse -> cases + source_records.
-Geocoding: local GeoNames cities500 lookup on (city, state) — instant, no
+Geocoding: local GeoNames cities500 lookup on (city, state): instant, no
 rate limits, no network after the initial data files.
 
 Resumable: existing source_case_ids are skipped; safe to interrupt/restart.

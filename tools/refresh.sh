@@ -15,4 +15,4 @@ run python3 ingest/ingest_charley.py                          # Charley Project 
 run python3 ingest/ingest_doe.py --delay 0.3                  # Doe Network delta
 run python3 ingest/enrich_cases.py                            # photos + cross-links
 run python3 ingest/build_case_series.py                       # related-filing series
-echo "refresh complete — see $LOG"
+echo "refresh complete, log at $LOG"

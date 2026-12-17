@@ -3,7 +3,7 @@
 
 MAP's 'CNTYFIPS' column is actually 'County, ST' text (plus 'District of
 Columbia'), not numeric FIPS. We join it against a public-domain county
-centroid table (data/county_centroids.csv — JSON content: census county
+centroid table (data/county_centroids.csv, JSON content: census county
 names, 5-digit FIPS, centroid lat/lon) and:
 
   1. add homicide_details.fips5 (true 5-digit FIPS, joinable to boundary files)
@@ -51,7 +51,7 @@ STATE_ABBR = {
 
 def norm_county(name):
     """Normalize county names: lowercase, drop parentheticals/apostrophes.
-    NOTE: does NOT strip ' city' — that is only a lookup-side fallback
+    NOTE: does NOT strip ' city', that is only a lookup-side fallback
     (stripping it here would turn 'Carson City' into 'carson')."""
     n = name.lower().strip()
     n = re.sub(r"\s+\(.*\)$", "", n)        # drop parentheticals

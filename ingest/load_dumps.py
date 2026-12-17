@@ -136,7 +136,7 @@ def main():
         print(f"\n{label}:")
         for r_ in conn.execute(q):
             print(" ", r_)
-    print(f"\nNOTE: UnclaimedPersons is not in the dumps — run "
+    print(f"\nNOTE: UnclaimedPersons is not in the dumps, run "
           f"'python3 ingest_namus.py --modules UnclaimedPersons' to fill that gap.")
 
 

@@ -2,14 +2,14 @@
 """Match anonymous Doe Network unidentified-person cases to NamUs UP cases.
 
 Doe files that cite a NamUs number are linked at ingest time; this catches
-the rest — the same person catalogued in two systems with no cross-reference
+the rest: the same person catalogued in two systems with no cross-reference
 (e.g. UP921 / DOE2071UMND, both "found in landfill as garbage trucks
 offloaded", Grand Forks ND, 2003-12-19).
 
 Method: block on normalized state, then require event dates within 75 days
 and (when geocoded) locations within ~250 mi; sex/age must be compatible.
 Narrative token similarity boosts the score. Links scoring >= 75 are written
-to person_links with a human-readable reason. Idempotent — safe to re-run.
+to person_links with a human-readable reason. Idempotent, safe to re-run.
 """
 import re
 import sqlite3
@@ -146,9 +146,9 @@ def main():
                 dist = hav_mi(d["lat"], d["lon"], u["lat"], u["lon"])
                 if dist > 250:
                     continue
-            # Narrative similarity is the ONLY reliable signal for anonymous
-            # same-person matches — date/place alone over-link badly (a busy
-            # state has many finds in any 75-day window). Require it.
+            # narrative similarity is the only signal we trust for anonymous
+            # matches. date+place alone links way too many wrong pairs since a
+            # busy state has finds every week. require it.
             sim = jac(dtoks, up_toks.get(u["source_case_id"]))
             if sim < 0.12:
                 continue

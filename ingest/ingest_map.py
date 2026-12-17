@@ -201,7 +201,7 @@ def main():
 
     for p in [args.shr] + ([] if args.skip_ucr else [args.ucr]):
         if not Path(p).exists():
-            sys.exit(f"Missing {p} — download from https://www.murderdata.org/p/data-docs.html")
+            sys.exit(f"Missing {p}, download from https://www.murderdata.org/p/data-docs.html")
 
     Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     conn = init_db(args.db)

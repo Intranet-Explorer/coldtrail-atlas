@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cluster unidentified-person cases into 'series' — related filings about
+"""Cluster unidentified-person cases into 'series': related filings about
 the same find(s) at the same location (e.g. individual teeth catalogued
 separately by a coroner). Method: within each county, Jaccard similarity of
 stopword-stripped narrative word sets; union-find at threshold 0.45.

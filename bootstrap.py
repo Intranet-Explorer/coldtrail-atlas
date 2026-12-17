@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One-command data bootstrap for Coldtrail Atlas.
 
-Builds data/missing_persons.db from scratch (or resumes an interrupted run —
-every ingest step is idempotent and cursor-based). The repository itself
+Builds data/missing_persons.db from scratch, or resumes an interrupted
+run. Every ingest step is idempotent and cursor-based. The repository itself
 contains no data; this script fetches everything from public sources.
 
 Usage:
@@ -38,7 +38,7 @@ def run(script, *args):
     print("\n\u2500\u2500 " + " ".join(cmd), flush=True)
     r = subprocess.run(cmd)
     if r.returncode != 0:
-        sys.exit(f"step failed ({script}); fix and re-run bootstrap.py — it resumes")
+        sys.exit(f"step failed ({script}); fix it and re-run bootstrap.py, it picks up where it left off")
 
 def have(name):
     return (config.DATA_DIR / name).exists()
@@ -54,7 +54,7 @@ STEPS = {
     "doe":     lambda: run("ingest_doe.py", "--delay", "0.3"),
     # 5. Washington Post named homicides (needs processed CSV in data/)
     "wapo":    lambda: _wapo(),
-    # 6. FBI MAP / UCR homicides (manual download — see MANUAL['map'])
+    # 6. FBI MAP / UCR homicides (manual download, see MANUAL['map'])
     "map":     lambda: _manual("map", ["map_shr.csv"], lambda: run("ingest_map.py")),
     # 7-9. Derived layers
     "match":   lambda: run("match_namus.py"),
@@ -94,7 +94,7 @@ def main():
             print(f"\n\u2500\u2500 skip {s}")
             continue
         if s not in STEPS:
-            sys.exit(f"unknown step '{s}' — choose from {ORDER}")
+            sys.exit(f"unknown step '{s}', choose from {ORDER}")
         STEPS[s]()
     print("\n\u2705 bootstrap complete. Start the map with: make serve")
 

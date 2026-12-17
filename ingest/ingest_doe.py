@@ -2,8 +2,8 @@
 """Doe Network ingestion -> canonical SQLite schema.
 
 doenetwork.org: ~4.3k UNIDENTIFIED-person case files (John/Jane Does, US),
-volunteer-maintained, with discovery circumstances, estimates, photos and —
-crucially — direct cross-reference fields (namus_case_number, ncic, ncmec).
+volunteer-maintained, with discovery circumstances, estimates, photos and,
+crucially, direct cross-reference fields (namus_case_number, ncic, ncmec).
 
 Scope decision: we ingest only the Unidentified Persons section. Doe
 Network's Missing Persons section mirrors NamUs (their site literally runs a
