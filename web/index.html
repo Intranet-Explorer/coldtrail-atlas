@@ -70,6 +70,12 @@
   #search:focus { border-color: rgba(242, 181, 68, .5);
     box-shadow: var(--shadow), 0 0 0 3px rgba(242, 181, 68, .12); }
   #search::placeholder { color: var(--ink-faint); }
+  #ghbtn { display: flex; align-items: center; gap: 6px; padding: 8px 13px;
+    background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    color: var(--ink); text-decoration: none; font-size: 11.5px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  #ghbtn:hover { color: var(--accent); border-color: rgba(242, 181, 68, .4); }
   #searchwrap .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
     color: var(--ink-faint); font-size: 14px; pointer-events: none; }
   #searchresults { display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0;
@@ -91,8 +97,9 @@
     border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
     width: 284px; font-size: 13px; overflow: hidden; }
   #panel .p-head { display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 14px 8px; gap: 6px; }
+    padding: 12px 14px 8px; gap: 6px; flex-wrap: wrap; }
   #panel .p-head b { font-size: 13.5px; flex: 1; }
+  #panel .p-head .btn { padding: 4px 7px; font-size: 11px; }
   #panel .group-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em;
     color: var(--ink-soft); padding: 9px 14px 3px; font-weight: 600; }
   #panel label.lrow { display: flex; align-items: center; gap: 8px; margin: 0;
@@ -277,7 +284,7 @@
   .statcard .v { font-size: 19px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .statcard .l { font-size: 10.5px; color: var(--ink-soft); text-transform: uppercase;
     letter-spacing: .05em; margin-top: 1px; font-weight: 600; }
-  .sm-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .sm-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; }
   .sm-sec h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
     color: var(--ink-faint); margin: 0 0 8px; }
   .bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; }
@@ -399,6 +406,8 @@
     <input id="search" type="text" placeholder="Search names, places, case details… ( / )" autocomplete="off">
     <div id="searchresults"></div>
   </div>
+  <a id="ghbtn" href="https://github.com/Intranet-Explorer/coldtrail-atlas" target="_blank" rel="noopener"
+     title="Source code &amp; ingest scripts">&#9733; GitHub</a>
 </div>
 
 <div id="casepanel"></div>
@@ -512,6 +521,8 @@
 
 <script>
 window.addEventListener("error", function (e) {
+  // only real script exceptions; failed image/resource loads are not JS errors
+  if (!(e instanceof ErrorEvent)) return;
   var w = document.getElementById("warn");
   if (w) { w.style.display = "block"; w.textContent = "⚠ JS error: " + (e.message || e.type); }
 }, true);
@@ -984,7 +995,8 @@ function linkChipsHTML(r) {
   const chips = r.links.map(l => {
     const o = l.other || {};
     const nm = [o.first_name, o.last_name].filter(Boolean).join(" ") || l.other_id;
-    const src = o.case_type === "charley" ? "Charley Project" : "NamUs";
+    const src = o.case_type === "charley" ? "Charley Project"
+      : /^DOE/i.test(l.other_id) ? "Doe Network" : "NamUs";
     return '<button class="chip" title="' + esc(l.reasons) + ' (score ' + l.score + ')"' +
       ' onclick="openCasePanel(\'' + esc(l.other_id) + '\')">' + src + ': ' + esc(nm) + ' &rarr;</button>';
   }).join("");
@@ -1059,7 +1071,11 @@ function namusGallery(raw, sid) {
   const np = namusParts(sid);
   let html = '<h3>Photos (' + imgs.length + ')</h3><div class="photogrid">';
   for (const im of imgs) {
-    const id = im.id != null ? im.id : "";
+    // im.id is an internal row id; the resolvable one lives in the
+    // thumbnail href as Images/<resource id>/Thumbnail
+    const href = ((im.files || {}).thumbnail || {}).href || "";
+    const hm = href.match(/Images\/(\d+)\//);
+    const id = hm ? hm[1] : (im.id != null ? String(im.id) : "");
     const orig = np ? 'https://www.namus.gov/api/CaseSets/NamUs/' + np.mod + '/Cases/' + np.num + '/Images/' + id + '/Original' : "";
     html += '<img loading="lazy" src="/api/namus-image?id=' + encodeURIComponent(sid) + '&img=' + id + '"' +
       ' onerror="this.style.display=\'none\'" title="open original on NamUs"' +
@@ -1749,21 +1765,11 @@ async function openStats() {
 </script>
 <script>
 // --- data health / provenance ---------------------------------------------------
-// Set this once the repo is published (e.g. "https://github.com/you/coldtrail-atlas")
-// and a ★ GitHub button appears in the Layers panel.
-const REPO_URL = "https://github.com/Intranet-Explorer/coldtrail-atlas";
-if (REPO_URL) {
-  const gb = document.createElement("a");
-  gb.className = "btn"; gb.href = REPO_URL; gb.target = "_blank"; gb.rel = "noopener";
-  gb.innerHTML = "&#9733; GitHub"; gb.title = "Source code &amp; ingest scripts";
-  document.querySelector("#panel .p-head").appendChild(gb);
-}
-
 const healthBtn = document.getElementById("healthbtn");
 const healthBody = document.getElementById("healthbody");
 const healthDot = document.getElementById("healthdot");
 let healthData = null;
-const SRC_LABELS = { namus: "NamUs (MP / UP / UCP)", charley: "Charley Project",
+const HEALTH_SRC_LABELS = { namus: "NamUs (MP / UP / UCP)", charley: "Charley Project",
   doenetwork: "Doe Network", wapo: "Washington Post", map: "FBI MAP / UCR" };
 function _parseTs(iso) {
   if (!iso) return NaN;
@@ -1811,7 +1817,7 @@ async function loadHealth() {
   let html = "";
   for (const [k, v] of Object.entries(d.sources || {})) {
     html += '<div class="hrow" title="last fetched: ' + esc(v.last_fetched || "?") + '"><span>' +
-      esc(SRC_LABELS[k] || k) + '<span class="hdot ' + ageClass(v.last_fetched) +
+      esc(HEALTH_SRC_LABELS[k] || k) + '<span class="hdot ' + ageClass(v.last_fetched) +
       '" style="margin-left:5px"></span></span>' +
       '<span class="hv">' + (v.records || 0).toLocaleString() + ' · ' + fmtAge(v.last_fetched) + '</span></div>';
   }
