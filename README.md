@@ -73,11 +73,13 @@ data/                git-ignored — your local database & caches
 licensing-sensitive, and go stale; `bootstrap.py` rebuilds everything from
 the public sources listed in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
-## Hosting
+## Where it runs
 
-See [docs/HOSTING.md](docs/HOSTING.md) — short version: Azure **Static** Web
-Apps can't run this as-is (no Python/SQLite); use App Service / Container
-Apps with zero code changes, or build the static-export mode described there.
+Coldtrail Atlas is built to run **locally on a PC or Mac**: clone, run
+`python3 bootstrap.py`, `make serve`, and open http://localhost:8000.
+Nothing leaves your machine except map tiles and the case-file links you
+open yourself. (Cloud/deployment notes can come later — the tool is designed
+for personal, offline-first use.)
 
 ## Ethics & limitations
 

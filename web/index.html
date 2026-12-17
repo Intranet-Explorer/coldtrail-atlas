@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>Coldtrail Atlas — Missing Persons &amp; Unsolved Cases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/leaflet.css">
 <link rel="stylesheet" href="/static/MarkerCluster.css">
 <link rel="stylesheet" href="/static/MarkerCluster.Default.css">
@@ -17,12 +20,18 @@
     --radius: 14px;
     --glass: blur(16px) saturate(1.4);
     --shadow: 0 8px 32px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .4);
+    --font-display: "Oswald", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
     --c-missing: #e8930c; --c-unident: #7c5ce0; --c-unclaimed: #64748b;
     --c-unsolved: #d92d2d; --c-allhomicide: #8c1d1d; --c-charley: #0c8a7d;
   }
   html, body { margin: 0; height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-family: var(--font-ui);
     color: var(--ink); }
+  h1, h2, h3, .pop-type, #brand b, .group-label, .tl-lab { font-family: var(--font-display); }
+  .count, .tl-y, .tl-n, .caselist .d, .lead-row .ld, #healthbody .hv,
+  .statcard .v, .bar-row .bv, .years-chart .ylab, #inview { font-family: var(--font-mono); }
   ::selection { background: rgba(242, 181, 68, .35); }
   #map { position: absolute; inset: 0; background: #0b0e14; }
   .muted { color: var(--ink-faint); font-weight: 400; }
@@ -40,8 +49,9 @@
     border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
     padding: 8px 14px; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
   #brand .mark { flex: none; filter: drop-shadow(0 0 6px rgba(242, 181, 68, .45)); }
-  #brand b { font-size: 13px; letter-spacing: .16em; font-weight: 800; color: var(--ink); }
-  #brand b span { color: var(--accent); font-weight: 600; }
+  #brand b { font-size: 15px; letter-spacing: .12em; font-weight: 600; color: var(--ink);
+    text-transform: uppercase; }
+  #brand b span { color: var(--accent); font-weight: 500; }
   #brand .tag { font-size: 9px; letter-spacing: .08em; text-transform: uppercase;
     color: var(--ink-faint); border: 1px solid var(--line); border-radius: 99px;
     padding: 2px 7px; font-weight: 700; }
@@ -71,19 +81,20 @@
   #panel { position: absolute; top: 12px; right: 12px; z-index: 1100;
     background: var(--bg-card); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
     border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
-    width: 264px; font-size: 13px; overflow: hidden; }
+    width: 284px; font-size: 13px; overflow: hidden; }
   #panel .p-head { display: flex; align-items: center; justify-content: space-between;
     padding: 12px 14px 8px; gap: 6px; }
   #panel .p-head b { font-size: 13.5px; flex: 1; }
-  #panel .group-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
-    color: var(--ink-faint); padding: 8px 14px 3px; font-weight: 700; }
+  #panel .group-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ink-soft); padding: 9px 14px 3px; font-weight: 600; }
   #panel label.lrow { display: flex; align-items: center; gap: 8px; margin: 0;
     padding: 5px 14px; cursor: pointer; }
   #panel label.lrow:hover { background: var(--bg-soft); }
   #panel .swatch { width: 11px; height: 11px; border-radius: 50%; flex: none;
     box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
   #panel .lname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #panel .count { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 12px; }
+  #panel .count { color: #c9d2e3; font-variant-numeric: tabular-nums; font-size: 11.5px;
+    font-weight: 500; }
   #panel .p-foot { padding: 10px 14px 12px; border-top: 1px solid var(--line);
     color: var(--ink-faint); font-size: 11px; line-height: 1.5; margin-top: 8px; }
   #matchline { padding: 2px 14px 8px; font-size: 11.5px; color: var(--c-charley);
@@ -102,11 +113,21 @@
   /* ---------- marker visibility ---------- */
   .mp-dot { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.55)); }
   .mp-dot:hover { filter: drop-shadow(0 0 6px rgba(0,0,0,.6)) brightness(1.25); }
+
+  /* ---------- per-layer case icons ---------- */
+  .case-icon { background: transparent; border: none; }
+  .case-icon svg { width: 100%; height: 100%; display: block;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .85)); transition: filter .12s, transform .12s; }
+  .case-icon:hover svg { transform: scale(1.25);
+    filter: drop-shadow(0 0 7px currentColor) drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
+  .lead-icon { background: transparent; border: none; }
+  .lead-icon svg { width: 100%; height: 100%; display: block;
+    filter: drop-shadow(0 0 5px rgba(242, 181, 68, .8)); }
   .search-ping { position: relative; width: 26px; height: 26px; }
   .search-ping .ring { position: absolute; inset: 0; border-radius: 50%;
-    border: 3px solid #2456e6; animation: ping 1.5s ease-out infinite; }
+    border: 3px solid #f2b544; animation: ping 1.5s ease-out infinite; }
   .search-ping .core { position: absolute; inset: 7px; border-radius: 50%;
-    background: #2456e6; box-shadow: 0 0 0 2.5px #fff, 0 1px 6px rgba(0,0,0,.4); }
+    background: #f2b544; box-shadow: 0 0 0 2.5px rgba(11, 14, 20, .9), 0 1px 6px rgba(0,0,0,.5); }
   @keyframes ping { 0% { transform: scale(.55); opacity: .95; }
                     100% { transform: scale(2.4); opacity: 0; } }
 
@@ -123,11 +144,11 @@
     border: 1px solid var(--line); backdrop-filter: var(--glass); }
   .leaflet-popup-tip { background: rgba(16, 21, 31, .97);
     border: 1px solid var(--line); box-shadow: none; }
-  .leaflet-popup-content { font-size: 13px; line-height: 1.5; margin: 12px 14px; max-width: 320px; }
-  .pop-type { font-weight: 700; text-transform: uppercase; font-size: 10.5px;
-    letter-spacing: .06em; margin-bottom: 3px; }
-  .pop-name { font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; margin: 1px 0 5px; }
-  .pop-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 12.5px; }
+  .leaflet-popup-content { font-size: 13.5px; line-height: 1.5; margin: 12px 14px; max-width: 330px; }
+  .pop-type { font-weight: 600; text-transform: uppercase; font-size: 11.5px;
+    letter-spacing: .1em; margin-bottom: 3px; }
+  .pop-name { font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin: 1px 0 5px; }
+  .pop-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
   .pop-grid .k { color: var(--ink-faint); white-space: nowrap; }
   .pop a { color: var(--accent); text-decoration: none; font-weight: 600; }
   .pop a:hover { text-decoration: underline; }
@@ -156,15 +177,16 @@
     display: none; flex-direction: column; overflow: hidden; }
   #casepanel .cp-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--line);
     background: linear-gradient(180deg, rgba(242, 181, 68, .07), transparent); }
-  #casepanel .cp-head h2 { margin: 0 0 3px; font-size: 17px; letter-spacing: -.01em; }
+  #casepanel .cp-head h2 { margin: 0 0 3px; font-size: 19px; letter-spacing: .01em;
+    font-family: var(--font-display); font-weight: 600; }
   #casepanel .cp-head .cp-sub { color: var(--ink-soft); font-size: 12px; }
   #casepanel .cp-close { float: right; cursor: pointer; border: 1px solid var(--line);
     background: var(--bg-soft); border-radius: 8px; width: 26px; height: 26px; font-size: 14px;
     color: var(--ink-soft); }
   #casepanel .cp-close:hover { color: var(--accent); border-color: rgba(242,181,68,.4); }
   #casepanel .cp-body { padding: 14px 18px 18px; overflow-y: auto; font-size: 13px; line-height: 1.55; }
-  #casepanel .cp-body h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
-    color: var(--ink-faint); margin: 16px 0 5px; font-weight: 700; }
+  #casepanel .cp-body h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ink-soft); margin: 16px 0 5px; font-weight: 600; }
   #casepanel .cp-body h3:first-child { margin-top: 0; }
   #casepanel table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
   #casepanel td { padding: 2.5px 8px 2.5px 0; vertical-align: top; }
@@ -225,7 +247,7 @@
     max-height: calc(100vh - 60px); overflow-y: auto; background: rgba(13, 17, 27, .97);
     border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
     padding: 22px 26px 26px; box-sizing: border-box; }
-  .modal h2 { margin: 0 0 2px; font-size: 19px; letter-spacing: -.01em; }
+  .modal h2 { margin: 0 0 2px; font-size: 21px; letter-spacing: .02em; font-weight: 600; }
   .modal .sm-sub { color: var(--ink-soft); font-size: 12.5px; margin-bottom: 16px; }
   .modal .sm-close { position: absolute; top: 14px; right: 16px; border: none;
     background: var(--bg-soft); border-radius: 8px; width: 28px; height: 28px;
@@ -863,9 +885,9 @@ async function runLeads(sid) {
       return;
     }
     for (const c of d.candidates) {
-      L.circleMarker([c.lat, c.lon], {
-        radius: 5, color: "#f2b544", weight: 1.6, dashArray: "3 2",
-        fillColor: "#f2b544", fillOpacity: 0.3 })
+      L.marker([c.lat, c.lon], {
+        icon: L.divIcon({ className: "lead-icon", iconSize: [16, 16], iconAnchor: [8, 8],
+          html: '<svg viewBox="0 0 24 24"><rect x="8.2" y="8.2" width="7.6" height="7.6" transform="rotate(45 12 12)" fill="#f2b544" stroke="#0b0e14" stroke-width="1.8"/></svg>' }) })
         .bindPopup('<div class="pop-type" style="color:#f2b544">LEAD CANDIDATE</div>' +
           '<div class="pop-name">' + esc([c.first_name, c.last_name].filter(Boolean).join(" ") || "(unnamed)") + '</div>' +
           '<div class="pop-grid"><span class="k">Case</span><span>' + esc(c.source_case_id) + '</span>' +
@@ -1373,11 +1395,31 @@ function seriesMarker(f, count, key) {
     '<div class="pop pop-links"><a href="#" onclick="openCasePanel(\'' + esc(p.source_case_id) + '\');return false;">Open case panel (full member list) &rarr;</a></div>');
   return m;
 }
+// Per-layer glyphs instead of anonymous dots — each case type gets its own
+// silhouette so the map reads at a glance. Dark outline keeps them legible
+// over both dark and light basemaps.
+function layerIconSVG(key) {
+  const c = (LAYERS[key] && LAYERS[key].color) || "#94a3b8";
+  const s = 'stroke="#0b0e14" stroke-width="1.4"';
+  const paths = {
+    missing: '<circle cx="12" cy="6.6" r="3.8" fill="' + c + '" ' + s + '/>' +
+             '<path d="M4.2 21c.6-4.6 3.9-7.4 7.8-7.4s7.2 2.8 7.8 7.4z" fill="' + c + '" ' + s + '/>',
+    charley: '<rect x="4.5" y="3" width="15" height="18" rx="2.2" fill="rgba(11,14,20,.6)" stroke="' + c + '" stroke-width="2"/>' +
+             '<circle cx="12" cy="9.4" r="2.9" fill="' + c + '"/>' +
+             '<path d="M7.2 18.8c.9-2.8 2.6-4.2 4.8-4.2s3.9 1.4 4.8 4.2z" fill="' + c + '"/>',
+    unidentified: '<circle cx="12" cy="12" r="9" fill="rgba(11,14,20,.6)" stroke="' + c + '" stroke-width="2.4"/>' +
+             '<text x="12" y="17.2" text-anchor="middle" font-size="14" font-weight="700" fill="' + c + '" font-family="Oswald, sans-serif">?</text>',
+    unclaimed: '<path d="M21 12.6l-8.4 8.4a2 2 0 0 1-2.8 0L3 14.2V5a2 2 0 0 1 2-2h9.2l6.8 6.8a2 2 0 0 1 0 2.8z" fill="' + c + '" ' + s + '/>' +
+             '<circle cx="8" cy="8" r="1.7" fill="#0b0e14"/>',
+    homicide_named: '<path d="M10.2 3h3.6v6.6H21v3.6h-7.2V21h-3.6v-7.8H3V9.6h7.2z" fill="' + c + '" ' + s + '/>',
+  };
+  return '<svg viewBox="0 0 24 24" style="color:' + c + '" aria-hidden="true">' +
+         (paths[key] || '<circle cx="12" cy="12" r="6" fill="' + c + '" ' + s + '/>') + '</svg>';
+}
 function markerFor(feature, key) {
-  const m = L.circleMarker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {
-    radius: 6, color: "#fff", weight: 1.7,
-    fillColor: LAYERS[key].color, fillOpacity: 0.95,
-    className: "mp-dot",
+  const m = L.marker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], {
+    icon: L.divIcon({ className: "case-icon", html: layerIconSVG(key),
+                      iconSize: [20, 20], iconAnchor: [10, 10] }),
   });
   m.bindPopup(popupHTML(feature.properties, key));
   return m;
