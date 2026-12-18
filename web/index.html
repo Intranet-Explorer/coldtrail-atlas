@@ -123,8 +123,11 @@
   #matchline { padding: 2px 14px 8px; font-size: 11.5px; color: var(--c-charley);
     font-weight: 600; line-height: 1.5; }
   #warn { display: none; margin: 0 14px 10px; padding: 7px 10px; border-radius: 8px;
-    background: rgba(217, 45, 45, .14); color: #f0a3a3; font-size: 11.5px; line-height: 1.45;
-    border: 1px solid rgba(217, 45, 45, .3); }
+    font-size: 11.5px; line-height: 1.45; border: 1px solid transparent; }
+  #warn.warn-info { background: rgba(242, 181, 68, .10); color: #e6c98d;
+    border-color: rgba(242, 181, 68, .28); }
+  #warn.warn-error { background: rgba(217, 45, 45, .14); color: #f0a3a3;
+    border-color: rgba(217, 45, 45, .3); }
   #loading { display: none; padding: 0 14px 6px; font-size: 11px; color: var(--ink-faint); }
   #toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-8px);
     z-index: 1500; background: var(--ink); color: #fff; border-radius: 10px;
@@ -524,7 +527,8 @@ window.addEventListener("error", function (e) {
   // only real script exceptions; failed image/resource loads are not JS errors
   if (!(e instanceof ErrorEvent)) return;
   var w = document.getElementById("warn");
-  if (w) { w.style.display = "block"; w.textContent = "⚠ JS error: " + (e.message || e.type); }
+  if (w) { w.style.display = "block"; w.className = "warn-error";
+    w.textContent = "⚠ JS error: " + (e.message || e.type); }
 }, true);
 </script>
 <script src="/static/leaflet.js"></script>
@@ -1619,11 +1623,12 @@ async function fetchVisible(opts) {
   }
   const w = document.getElementById("warn");
   if (errors.length) {
-    w.style.display = "block";
+    w.style.display = "block"; w.className = "warn-error";
     w.textContent = "⚠ Load errors — " + errors.join("; ");
   } else if (truncated.length) {
-    w.style.display = "block";
-    w.textContent = "⚠ Showing max 3,000 newest per layer — zoom in for full coverage: " + truncated.join(", ");
+    // informational, not an error: amber tone
+    w.style.display = "block"; w.className = "warn-info";
+    w.textContent = "ⓘ Showing max 3,000 newest per layer — zoom in for full coverage: " + truncated.join(", ");
   } else { w.style.display = "none"; }
 }
 function updateInView() {
