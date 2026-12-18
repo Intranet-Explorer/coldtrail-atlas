@@ -8,7 +8,11 @@ finder — all running locally on a SQLite database you rebuild yourself.
 > Built out of respect for the people in these records. Every "match" this
 > tool produces is a *hypothesis*, never a conclusion. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
-![screenshot placeholder — dark map with glowing case clusters]
+![Lead finder over a Philadelphia case: the person's photos above 54 nearby counterpart cases, each with its distance and date delta](docs/screenshots/hero-lead-finder.png)
+
+*Open any case and the lead finder searches for counterpart cases nearby and
+around its date. Hypotheses, never conclusions — the original case files are
+one click away.*
 
 ## What it does
 
@@ -31,6 +35,62 @@ finder — all running locally on a SQLite database you rebuild yourself.
   find. Adjustable radius/date window; results drawn on the map.
 * **🩺 Data health** — per-source record counts and freshness at a glance.
 * **Timeline, county drill-downs, viewport GeoJSON export, national stats.**
+
+## A guided tour
+
+Every screenshot below is a live view of the app. One dataset layer at a
+time, except the first.
+
+**Everything on.** Seven sources, one map. Clusters are individual cases; the
+red rings are county homicide aggregates sized by count. The amber note in the
+panel means a layer hit the 3,000-per-viewport cap and wants you to zoom in.
+
+![Seven sources on one dark map, colorful case clusters over red county homicide rings](docs/screenshots/overview.png)
+
+**Missing persons alone.** Amber clusters over Chicago. Every bubble is a
+report from NamUs or the Charley Project, and every panel links the raw case
+file.
+
+![Missing persons layer alone over Chicago, amber clusters only](docs/screenshots/layer-missing.png)
+
+**Unidentified persons alone.** The purple layer over the Philadelphia-to-NYC
+corridor. Doe Network files fold in here, each linked to its NamUs record when
+one exists.
+
+![Unidentified persons layer alone over the northeast corridor, purple clusters](docs/screenshots/layer-unidentified.png)
+
+**Search.** Names, places, case numbers, and narrative text. The dropdown
+shows which source each match came from before you open anything.
+
+![Search dropdown with matches across the Charley Project and NamUs](docs/screenshots/search.png)
+
+**A case panel.** Michael McCool, missing from Kensington, Philadelphia in
+1978. The teal chip is his Charley Project record, matched across sources.
+Below it: identity, last seen, circumstances, and links to the raw files.
+
+![Case panel for a 1978 Philadelphia missing person with a cross-source link chip](docs/screenshots/case-panel.png)
+
+**Unsolved homicides by county.** FBI/MAP aggregates, circle size proportional
+to case count, with a year timeline to filter. Click a county for its
+breakdown.
+
+![Unsolved homicide county circles over Chicago with a year timeline](docs/screenshots/homicide-counties.png)
+
+**Named victims, street level.** The Washington Post dataset goes down to
+individual victims with arrest disposition. The popup shown is a public
+record, and the lead finder works here too.
+
+![Named homicide victim popup at street level in Chicago](docs/screenshots/named-victims.png)
+
+**Data health.** Record counts and last-fetch time per source, so you know
+what a refresh would update.
+
+![Data health panel with per-source counts and freshness](docs/screenshots/data-health.png)
+
+**The national picture.** Headline counts, unsolved-by-year, weapons
+breakdown, and the states and counties carrying the most unsolved cases.
+
+![National statistics modal with charts and tables](docs/screenshots/stats.png)
 
 ## Quick start
 
@@ -65,7 +125,7 @@ web/index.html       the entire frontend (no bundler)
 ingest/              one resumable script per source + derived-layer builders
 sql/schema.sql       canonical schema
 tools/               refresh.sh, export helpers
-docs/                DATA_SOURCES · HOSTING · ARCHITECTURE
+docs/                DATA_SOURCES · HOSTING · ARCHITECTURE · screenshots/
 data/                git-ignored — your local database & caches
 ```
 
